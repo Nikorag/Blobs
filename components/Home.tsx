@@ -4,6 +4,7 @@ import { ZontoAchievementsModal } from "@zonto/sdk/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { APP, roomPath } from "@/lib/client/app";
 import { ApiError, createRoom, joinRoom } from "@/lib/client/api";
 import { play } from "@/lib/client/audio";
 import { useIdentity, vibrate } from "@/lib/client/identity";
@@ -65,7 +66,7 @@ export function Home() {
     clearPendingLobby();
     const seat = (zonto.player?.gamertag ?? identity.name).slice(0, 16);
     joinRoom(pendingLobby, identity.id, seat)
-      .then((res) => router.push(`/room/${res.code}`))
+      .then((res) => router.push(roomPath(res.code)))
       .catch((err) => setError(problem(err, "That invite has expired")));
   }, [pendingLobby, identity, clearPendingLobby, zonto.player, router]);
 
@@ -76,10 +77,10 @@ export function Home() {
   const questsWaiting = loaded ? questsFor(cosmetics.quests, localDay()).filter((q) => !q.claimed && q.progress >= q.goal).length : 0;
 
   return (
-    <main className="relative isolate mx-auto h-dvh min-h-[34rem] w-full max-w-md overflow-hidden sm:max-w-none">
+    <main className="relative isolate mx-auto h-dvh min-h-[34rem] w-full max-w-md overflow-hidden min-[30rem]:max-w-none">
       {/* The stage is part of the artwork, so everything on it is placed relative to the picture's height. */}
       <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#0f1f55_40%,#123a4c_62%,#0b1238_80%)]">
-        <div className="absolute inset-x-0 top-[-24%] mx-auto h-full bg-cover bg-center [mask-image:linear-gradient(#000_84%,transparent)] sm:max-w-[60vh] sm:[mask-composite:intersect] sm:[mask-image:linear-gradient(#000_84%,transparent),linear-gradient(90deg,transparent,#000_18%,#000_82%,transparent)]" style={{ backgroundImage: "url(/art/home.webp)" }} />
+        <div className="absolute inset-x-0 top-[-24%] mx-auto h-full bg-cover bg-center [mask-image:linear-gradient(#000_84%,transparent)] min-[30rem]:max-w-[60vh] min-[30rem]:[mask-composite:intersect] min-[30rem]:[mask-image:linear-gradient(#000_84%,transparent),linear-gradient(90deg,transparent,#000_18%,#000_82%,transparent)]" style={{ backgroundImage: "url(/art/home.webp)" }} />
       </div>
 
       <div className="relative mx-auto h-full max-w-md">
@@ -176,9 +177,11 @@ export function Home() {
       {panel === "friends" && <FriendsSheet onClose={close} />}
       <SettingsSheet open={panel === "settings"} onClose={close}>
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <Link href="/board" className="btn btn-ghost !min-h-12 text-sm">
-            <Icon name="tv" className="size-5" /> The Board
-          </Link>
+          {APP === "web" && (
+            <Link href="/board" className="btn btn-ghost !min-h-12 text-sm">
+              <Icon name="tv" className="size-5" /> The Board
+            </Link>
+          )}
           <Link href="/privacy" className="btn btn-ghost !min-h-12 text-sm">
             <Icon name="lock" className="size-5" /> Privacy
           </Link>
@@ -219,7 +222,7 @@ function FriendsSheet({ onClose }: { onClose: () => void }) {
     setError(null);
     try {
       const res = kind === "create" ? await createRoom(identity.id, identity.name) : await joinRoom(code, identity.id, identity.name);
-      router.push(`/room/${res.code}`);
+      router.push(roomPath(res.code));
     } catch (err) {
       setError(problem(err, "No game found with that code"));
       going.current = false;

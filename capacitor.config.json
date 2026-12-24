@@ -1,0 +1,9 @@
+{
+  "appId": "uk.co.nikorag.blobs",
+  "appName": "Blobs",
+  "webDir": "out",
+  "backgroundColor": "#0a0e2a",
+  "server": {
+    "allowNavigation": ["www.nikorag.co.uk"]
+  }
+}

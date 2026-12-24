@@ -1,0 +1,48 @@
+name: Android release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      app:
+        description: Which app
+        type: choice
+        options: [both, handheld, board]
+        default: both
+      stage:
+        description: Pipeline stage
+        type: choice
+        options: [build, upload, submit]
+        default: build
+      version_name:
+        description: Version name (MAJOR.MINOR.PATCH), blank = auto
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  # Phones and tablets: the whole game
+  handheld:
+    if: inputs.app != 'board'
+    uses: Nikorag/build-pipeline/.github/workflows/android-amazon-release.yml@v1.1.0
+    with:
+      pipeline_ref: v1.1.0
+      stage: ${{ inputs.stage || '' }}
+      version_name: ${{ inputs.version_name || '' }}
+      expected_cert_sha256: ${{ vars.EXPECTED_CERT_SHA256 }}
+    secrets: inherit
+
+  # TVs: only The Board
+  board:
+    if: inputs.app != 'handheld'
+    uses: Nikorag/build-pipeline/.github/workflows/android-amazon-release.yml@v1.1.0
+    with:
+      project_path: tv
+      pipeline_ref: v1.1.0
+      stage: ${{ inputs.stage || '' }}
+      version_name: ${{ inputs.version_name || '' }}
+      expected_cert_sha256: ${{ vars.EXPECTED_CERT_SHA256 }}
+    secrets: inherit

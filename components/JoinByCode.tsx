@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { roomPath } from "@/lib/client/app";
 
 /** Type a room code, go to that table. The room page handles joining, or says if the code is wrong. */
 export function JoinByCode() {
@@ -12,7 +13,7 @@ export function JoinByCode() {
       className="flex gap-2"
       onSubmit={(e) => {
         e.preventDefault();
-        if (code.length === 4) router.push(`/room/${code}`);
+        if (code.length === 4) router.push(roomPath(code));
       }}
     >
       <input

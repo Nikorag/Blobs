@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
+import { APP, BOARD_HOME, inviteUrl } from "@/lib/client/app";
 import { SUIT_INFO } from "@/lib/game/cards";
 import { useRoom } from "@/lib/client/useRoom";
 import type { PlayedCard, PublicPlayer, RoomView } from "@/lib/game/types";
@@ -10,20 +11,29 @@ import { Logo } from "./Logo";
 import { EmoteBubble } from "./Emote";
 import { cardStyleOf, cardTilt, PlayingCard } from "./PlayingCard";
 import { QRCode } from "./QRCode";
+import { TableRoom } from "./TableRoom";
 import { Scoreboard } from "./ScoresSheet";
 
 /** The Board: a read-only, TV-friendly view of a table. It never sends actions. */
 export function Board({ code }: { code: string }) {
   const { view, status } = useRoom(code, null, true);
-  const origin = useOrigin();
-  const joinUrl = origin ? `${origin}/room/${code}` : "";
+  const joinUrl = useInviteUrl(code);
+  // Everything here is sized for a 1920 x 1080 screen, then scaled to whatever this one is.
+  useLayoutEffect(() => {
+    const html = document.documentElement;
+    const already = "tv" in html.dataset;
+    html.dataset.tv = "";
+    return () => {
+      if (!already) delete html.dataset.tv;
+    };
+  }, []);
 
   if (status === "notFound") {
     return (
       <Centered>
         <h2 className="text-4xl font-extrabold">Game not found</h2>
         <p className="text-xl text-muted">There&apos;s no game with the code {code}. It may have expired.</p>
-        <Link href="/board" className="btn btn-primary">Try another code</Link>
+        <Link href={BOARD_HOME} data-pad-default className="btn btn-primary">Try another code</Link>
       </Centered>
     );
   }
@@ -36,7 +46,8 @@ export function Board({ code }: { code: string }) {
   }
 
   return (
-    <main className="mx-auto flex h-dvh w-full max-w-[120rem] flex-col gap-4 overflow-hidden p-6">
+    <TableRoom>
+    <main className={`mx-auto flex h-dvh w-full max-w-[120rem] flex-col gap-4 overflow-hidden ${APP === "board" ? "px-[4vw] py-[4vh]" : "p-6"}`}>
       {view.phase === "Lobby" ? (
         <BoardLobby view={view} joinUrl={joinUrl} />
       ) : view.phase === "End" ? (
@@ -48,21 +59,22 @@ export function Board({ code }: { code: string }) {
         <div className="fixed inset-x-0 bottom-0 bg-bad py-1 text-center text-sm font-bold text-black">Connection lost — retrying…</div>
       )}
     </main>
+    </TableRoom>
   );
 }
 
 const noopSubscribe = () => () => {};
 
-/** The site origin, or "" during server rendering. */
-function useOrigin(): string {
-  return useSyncExternalStore(noopSubscribe, () => location.origin, () => "");
+/** The link that joins this table, or "" during server rendering. */
+function useInviteUrl(code: string): string {
+  return useSyncExternalStore(noopSubscribe, () => inviteUrl(code), () => "");
 }
 
 function Centered({ children }: { children: React.ReactNode }) {
   return (
     <main className="grid min-h-dvh place-items-center px-6 text-center">
       <div className="flex flex-col items-center gap-5">
-        <Logo compact />
+        <Logo />
         {children}
       </div>
     </main>
@@ -73,14 +85,14 @@ function BoardLobby({ view, joinUrl }: { view: RoomView; joinUrl: string }) {
   return (
     <>
       <header className="flex items-center justify-between">
-        <Logo compact />
+        <span className="origin-left scale-[2] pr-20"><Logo compact /></span>
         <span className="text-lg font-bold uppercase tracking-widest text-muted">The Board</span>
       </header>
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-8 lg:grid-cols-2">
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-8 md:grid-cols-2">
         <section className="glass anim-pop flex flex-col items-center justify-center gap-5 rounded-[2rem] p-8">
-          <p className="text-xl font-bold uppercase tracking-widest text-muted">Scan to join</p>
-          {joinUrl && <QRCode value={joinUrl} label={`QR code to join game ${view.code}`} className="w-[min(28rem,45dvh)]" />}
-          <p className="text-xl text-muted">or enter code</p>
+          <p className="text-3xl font-bold uppercase tracking-widest text-muted">Scan to join</p>
+          {joinUrl && <QRCode value={joinUrl} label={`QR code to join game ${view.code}`} className="w-[min(32rem,45dvh)]" />}
+          <p className="text-3xl text-muted">or enter code</p>
           <p className="text-[clamp(4rem,12dvh,9rem)] font-black leading-none tracking-[0.25em] text-accent">{view.code}</p>
         </section>
         <section className="flex min-h-0 flex-col">
@@ -90,9 +102,9 @@ function BoardLobby({ view, joinUrl }: { view: RoomView; joinUrl: string }) {
           </div>
           <ul className="grid flex-1 content-start gap-3 overflow-hidden">
             {view.players.map((p) => (
-              <li key={p.id} className="glass anim-pop flex items-center gap-4 rounded-2xl p-4">
+              <li key={p.id} className="glass anim-pop flex items-center gap-5 rounded-2xl px-5 py-3">
                 <Avatar look={p.look} size="lg" />
-                <span className="min-w-0 flex-1 truncate text-3xl font-extrabold">{p.name}</span>
+                <span className="min-w-0 flex-1 truncate text-4xl font-extrabold">{p.name}</span>
                 {p.isHost ? (
                   <span className="text-lg font-bold text-accent">Host</span>
                 ) : (
@@ -126,12 +138,12 @@ function BoardGame({ view }: { view: RoomView }) {
   return (
     <>
       <header className="flex items-center gap-6">
-        <Logo compact />
+        <span className="origin-left scale-[2] pr-20"><Logo compact /></span>
         <div className="flex-1 leading-tight">
-          <p className="text-lg font-bold uppercase tracking-widest text-muted">
+          <p className="text-2xl font-bold uppercase tracking-widest text-muted">
             Round {view.roundNumber}/{view.totalRounds}
           </p>
-          <p className="text-3xl font-extrabold">
+          <p className="text-5xl font-extrabold">
             {view.cardsThisRound} {view.cardsThisRound === 1 ? "card" : "cards"}
           </p>
         </div>
@@ -151,7 +163,7 @@ function BoardGame({ view }: { view: RoomView }) {
         </ol>
 
         <section className="felt relative flex min-h-0 flex-col items-center justify-center overflow-hidden rounded-[2rem] px-6">
-          <p aria-live="polite" className="absolute inset-x-0 top-5 text-center text-3xl font-bold text-white/85">
+          <p aria-live="polite" className="absolute inset-x-0 top-6 text-center text-5xl font-bold">
             {status}
           </p>
           {view.phase === "Recap" ? (
@@ -159,15 +171,16 @@ function BoardGame({ view }: { view: RoomView }) {
               <Scoreboard view={view} />
             </div>
           ) : (
-            <div className="flex w-full flex-wrap items-center justify-center gap-x-6 gap-y-8 pt-12">
+            <div className="flex w-full flex-wrap items-center justify-center gap-x-7 gap-y-6 pt-20">
               {tableCards.length === 0 && (
-                <p className="text-2xl text-white/80">{view.phase === "Call" ? "Calls are made in turn" : "The table is empty"}</p>
+                <p className="text-4xl text-white/85">{view.phase === "Call" ? "Calls are made in turn" : "The table is empty"}</p>
               )}
               {tableCards.map((pc) => {
                 const winner = winnerId === pc.playerId;
                 return (
                   <div key={`${pc.card.rank}${pc.card.suit}`} className={`flex flex-col items-center gap-2 ${showingLast && !winner ? "opacity-55" : ""}`}>
-                    <div className="origin-top scale-[1.6]">
+                    <div className="h-[15.2rem] w-[10.45rem]">
+                      <div className="w-max origin-top-left scale-[2.2]">
                       <PlayingCard
                         card={pc.card}
                         styleId={cardStyleOf(view, pc.playerId, "classic")}
@@ -175,8 +188,9 @@ function BoardGame({ view }: { view: RoomView }) {
                         className={`anim-card-in ${winner ? "ring-4 ring-accent" : ""}`}
                         style={cardTilt(pc.card)}
                       />
+                      </div>
                     </div>
-                    <span className={`mt-[4.5rem] max-w-40 truncate text-2xl font-bold ${winner ? "text-accent" : "text-white/85"}`}>
+                    <span className={`mt-3 max-w-48 truncate text-3xl font-bold ${winner ? "text-accent" : "text-white/85"}`}>
                       {nameOf(pc.playerId)}
                     </span>
                   </div>
@@ -208,13 +222,13 @@ function BoardPlayer({ player, serverNow, turn, dealer, phase }: { player: Publi
         <EmoteBubble emote={player.emote} serverNow={serverNow} className="-right-3 top-0 !text-4xl" />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-2xl font-extrabold">
+        <p className="truncate text-4xl font-extrabold">
           {player.name}
           {dealer && <span className="ml-2 rounded-full bg-white px-2 py-0.5 align-middle text-sm font-black text-black">D</span>}
         </p>
-        <p className="text-lg font-semibold text-muted">{player.total} pts · {player.handCount} {player.handCount === 1 ? "card" : "cards"}</p>
+        <p className="text-2xl font-semibold text-muted">{player.total} pts · {player.handCount} {player.handCount === 1 ? "card" : "cards"}</p>
       </div>
-      <span className={`rounded-full px-4 py-1 text-3xl font-black tabular-nums ${cls}`}>{tally}</span>
+      <span className={`rounded-full px-5 py-1 text-5xl font-black tabular-nums ${cls}`}>{tally}</span>
     </li>
   );
 }
@@ -224,7 +238,7 @@ function BoardEnd({ view }: { view: RoomView }) {
   const best = ranked[0]?.p.total ?? 0;
   const winners = ranked.filter((r) => r.p.total === best);
   return (
-    <div className="grid min-h-0 flex-1 grid-cols-1 gap-8 lg:grid-cols-2">
+    <div className="grid min-h-0 flex-1 grid-cols-1 gap-8 md:grid-cols-2">
       <section className="anim-pop flex flex-col items-center justify-center text-center">
         <>
           {/* eslint-disable-next-line @next/next/no-img-element -- static sprite */}

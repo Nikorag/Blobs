@@ -114,3 +114,6 @@ yarn-error.log*
 /test-results/
 /playwright-report/
 /blob-report/
+
+# Android: the web bundle built for the big-screen app
+/tv/www/

@@ -78,6 +78,26 @@ Music and effects are MP3s in `public/audio`, generated with ElevenLabs, played 
 
 Levels, coins, daily gifts, quests and lifetime stats are pure functions in `lib/progress/progress.ts`, kept in the wallet (`lib/cosmetics/wallet.ts`). Signed-in players' wallets live in their Zonto cloud save. Guests' live on the device and are merged into the account when they first sign in.
 
+## Android apps
+
+There are two, built from this one codebase and bundled with Capacitor:
+
+| App | For | What it does | Project |
+| --- | --- | --- | --- |
+| Blobs (`uk.co.nikorag.blobs`) | Phones and tablets | The whole game. CPU games work offline. | `android/`, `.build/android.yml` |
+| Blobs Board (`uk.co.nikorag.blobsboard`) | TVs | Only The Board. Enter a game's code with the remote. Silent, and holds no game of its own. | `tv/` |
+
+Both use the API at blobs.nikorag.co.uk, so API changes must stay compatible with released apps. `next.config.ts` lets the apps' origin (`https://localhost`) call it.
+
+```bash
+API_BASE_URL=https://blobs.nikorag.co.uk npm run build:android                # web bundle for Blobs, in out/
+cd tv && API_BASE_URL=https://blobs.nikorag.co.uk npm run build:android       # web bundle for Blobs Board, in tv/www/
+```
+
+`scripts/build-android.mjs` moves the server-only and dynamic routes aside while it builds, then puts them back. The apps use `/room/?code=ABCD` instead of `/room/ABCD`.
+
+Pushing a `v*` tag, or running the **Android release** workflow by hand, builds and signs both through [build-pipeline](https://github.com/Nikorag/build-pipeline). The signing and Amazon secrets are listed in `.env.example`. Store text and images are in `store/amazon/` and `tv/store/amazon/`.
+
 ## Playing offline
 
 `public/sw.js` saves the home screen, CPU games, art and audio on the device (production builds only). Online play always uses the network. Bump `PAGES`/`FILES` in that file if the caching rules change.

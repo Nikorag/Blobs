@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
+import { APP } from "@/lib/client/app";
 import { pickNext, stickDirection, type Direction } from "@/lib/client/gamepadNav";
 
 const FOCUSABLE = 'button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+const ARROWS: Record<string, Direction> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
 const REPEAT_DELAY_MS = 350;
 const REPEAT_MS = 140;
 
@@ -117,12 +119,22 @@ export function GamepadNavigator() {
     if (Array.from(navigator.getGamepads?.() ?? []).some((p) => p?.connected)) start();
     window.addEventListener("gamepadconnected", start);
     window.addEventListener("pointerdown", deactivate);
-    window.addEventListener("keydown", deactivate);
+    // A TV remote's d-pad arrives as arrow keys, and its centre button as Enter.
+    const onKey = (e: KeyboardEvent) => {
+      if (APP !== "board") return deactivate();
+      const dir = ARROWS[e.key];
+      const nothingFocused = !document.activeElement || document.activeElement === document.body;
+      if (!dir && !(e.key === "Enter" && nothingFocused)) return;
+      e.preventDefault();
+      activate();
+      move(dir ?? "down");
+    };
+    window.addEventListener("keydown", onKey);
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("gamepadconnected", start);
       window.removeEventListener("pointerdown", deactivate);
-      window.removeEventListener("keydown", deactivate);
+      window.removeEventListener("keydown", onKey);
       deactivate();
     };
   }, []);

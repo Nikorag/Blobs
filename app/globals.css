@@ -534,3 +534,10 @@ html[data-reduce-motion="true"] *::after {
     pointer-events: none;
   }
 }
+
+/* The Board is designed at 1920 x 1080. TVs often report half that, so size everything from the screen. */
+@media (min-width: 768px) {
+  html[data-tv] {
+    font-size: min(100vw / 120, 100vh / 67.5);
+  }
+}

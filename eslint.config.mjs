@@ -15,6 +15,9 @@ const eslintConfig = defineConfig([
     "coverage/**",
     "playwright-report/**",
     "test-results/**",
+    // Android projects and the bundles copied into them
+    "android/**",
+    "tv/**",
   ]),
 ]);
 
