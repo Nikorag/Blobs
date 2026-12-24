@@ -4,6 +4,7 @@ import { EYES, HATS, HUES, type Look, MOUTHS, SHAPES, SKINS } from "@/lib/game/l
 import { type Slot, price } from "@/lib/cosmetics/catalog";
 import { Avatar, avatarColor } from "./Avatar";
 import { useCosmetics } from "./CosmeticsProvider";
+import { Icon } from "./Icon";
 import { Sheet } from "./Sheet";
 
 interface Props {
@@ -20,9 +21,9 @@ export function BlobSheet({ open, look, onChange, onClose, onShop }: Props) {
   const { isOwned } = useCosmetics();
   return (
     <Sheet open={open} title="Design your blob" onClose={onClose}>
-      <div className="space-y-4 overflow-y-auto pb-2">
-        <div className="flex justify-center py-1">
-          <Avatar look={look} className="!size-28 anim-jiggle" size="lg" />
+      <div className="space-y-4 pb-2">
+        <div className="sticky top-0 z-10 -mx-5 flex justify-center bg-[linear-gradient(180deg,#171c4e_85%,transparent)] pb-4 pt-6">
+          <Avatar look={look} className="anim-jiggle" size="xl" />
         </div>
 
         <Group label="Shape">
@@ -70,7 +71,7 @@ export function BlobSheet({ open, look, onChange, onClose, onShop }: Props) {
 
         <div className="flex gap-2">
           <button className="btn btn-ghost flex-1" onClick={() => onShop("shape")}>
-            Store
+            <Icon name="shop" /> Shop
           </button>
           <button className="btn btn-primary flex-1" onClick={onClose}>
             Done
@@ -99,7 +100,7 @@ function Choice({ name, selected, cost = 0, onPick, children }: { name: string; 
       className={`relative grid size-14 place-items-center rounded-2xl border-2 bg-surface2 ${selected ? "border-accent" : "border-transparent"}`}
     >
       <span className={cost ? "opacity-50" : ""}>{children}</span>
-      {cost > 0 && <span className="absolute -bottom-1 -right-1 rounded-full bg-black/70 px-1.5 text-[0.65rem] font-black">🔒</span>}
+      {cost > 0 && <span className="absolute -bottom-1 -right-1 rounded-full bg-black/70 px-1.5 text-[0.65rem] font-black"><Icon name="lock" className="size-4 py-px" /></span>}
     </button>
   );
 }

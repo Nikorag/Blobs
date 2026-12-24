@@ -27,8 +27,9 @@ export function SoloClient() {
       </main>
     );
   }
-  // Mount the game once from the saved state; it owns the state from then on.
-  return <SoloGame save={save} />;
+  // Mount the game once from the saved state; it owns the state from then on. Next keeps this page alive
+  // when you go home, so the key makes sure a newly dealt game replaces the old one.
+  return <SoloGame key={save.room.createdAt} save={save} />;
 }
 
 function SoloGame({ save }: { save: SoloSave }) {

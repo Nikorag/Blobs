@@ -1,3 +1,4 @@
+import type { BotMove } from "@/lib/ai/types";
 import type { Action, RoomView } from "@/lib/game/types";
 import type { RoomStatus } from "./useRoom";
 
@@ -12,5 +13,10 @@ export interface RoomHandle {
   refresh: () => void;
   serverNow: () => number;
   /** Present for a game against the computer. */
-  solo?: { quit: () => void };
+  solo?: {
+    /** Throw the game away. */
+    quit: () => void;
+    /** What a strong player would do in your seat right now, or null if it isn't your turn. */
+    hint: () => Promise<BotMove | null>;
+  };
 }

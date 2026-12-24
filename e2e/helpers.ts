@@ -11,6 +11,9 @@ export async function newPlayer(browser: Browser, name: string): Promise<{ conte
   return { context, page };
 }
 
+/** Creating and joining tables live behind one button on the home screen. */
+export const openFriends = (page: Page) => page.getByRole("button", { name: "Play with friends" }).click();
+
 const hand = (page: Page) => page.locator('[aria-label="Your hand"] button');
 
 /**
@@ -26,10 +29,12 @@ export async function takeTurn(page: Page): Promise<"call" | "play" | null> {
   const playable = page.locator('[aria-label="Your hand"] button[data-pad-default]');
   if ((await playable.count()) > 0) {
     const card = playable.first();
-    await card.click();
+    // Cards overlap in the fan, so tap the strip that always shows.
+    const strip = { position: { x: 12, y: 24 } };
+    await card.click(strip);
     // With several legal cards the first tap only raises it; tap again to play.
     if ((await card.getAttribute("aria-label").catch(() => null))?.includes("selected")) {
-      await card.click();
+      await card.click(strip);
     }
     return "play";
   }

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { requestMove } from "@/lib/ai/botClient";
+import { getSettings } from "@/lib/client/settings";
 import type { RoomHandle } from "@/lib/client/roomHandle";
 import { GameError } from "@/lib/game/engine";
 import type { Action } from "@/lib/game/types";
@@ -13,6 +14,8 @@ const THINK_MIN_MS = 600;
 const THINK_SPREAD_MS = 800;
 /** How long a finished trick stays on the table before the next computer player acts. */
 const TRICK_PAUSE_MS = 1500;
+/** How much shorter every wait is with "Quick opponents" on. */
+export const FAST_FACTOR = 0.45;
 
 /**
  * Runs a game against the computer entirely in the browser, exposing the same handle the
@@ -41,7 +44,7 @@ export function useSoloGame(initial: SoloSave, onQuit: () => void): RoomHandle {
 
     const bot = engine.botToAct();
     if (bot) {
-      const think = (bot.afterTrick ? TRICK_PAUSE_MS : 0) + THINK_MIN_MS + Math.random() * THINK_SPREAD_MS;
+      const think = ((bot.afterTrick ? TRICK_PAUSE_MS : 0) + THINK_MIN_MS + Math.random() * THINK_SPREAD_MS) * (getSettings().fastPlay ? FAST_FACTOR : 1);
       // Start computing straight away; the delay only gates when the move appears.
       const delay = new Promise<void>((resolve) => timers.push(setTimeout(resolve, think)));
       Promise.all([requestMove(bot.input), delay]).then(([move]) => {
@@ -86,5 +89,10 @@ export function useSoloGame(initial: SoloSave, onQuit: () => void): RoomHandle {
     onQuit();
   }, [onQuit]);
 
-  return { view, status: "ready", error, clearError, busy: false, act, refresh, serverNow, solo: { quit } };
+  const hint = useCallback(async () => {
+    const input = engine.hintInput();
+    return input ? requestMove(input) : null;
+  }, [engine]);
+
+  return { view, status: "ready", error, clearError, busy: false, act, refresh, serverNow, solo: { quit, hint } };
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Icon } from "./Icon";
 import { TURN_WARN_MS } from "@/lib/game/engine";
 
 /** Ticks once a second while the countdown is showing. Returns ms left, or null if it isn't due yet. */
@@ -25,7 +26,7 @@ export function TurnTimer({ left, className = "" }: { left: number; className?: 
       aria-label={`${secs} seconds left`}
       className={`inline-flex items-center gap-1 rounded-full bg-bad/20 px-2 py-0.5 text-xs font-black tabular-nums text-bad ${className}`}
     >
-      <span aria-hidden>⏱</span>
+      <Icon name="clock" className="size-3.5" />
       {secs}s
     </span>
   );

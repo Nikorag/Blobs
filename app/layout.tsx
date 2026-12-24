@@ -3,6 +3,7 @@ import { Fredoka } from "next/font/google";
 import { AudioUnlock } from "@/components/AudioUnlock";
 import { CosmeticsProvider } from "@/components/CosmeticsProvider";
 import { GamepadNavigator } from "@/components/GamepadNavigator";
+import { Offline } from "@/components/Offline";
 import { SettingsEffects } from "@/components/SettingsEffects";
 import { StudioSplash } from "@/components/StudioSplash";
 import { ZontoProvider } from "@/components/ZontoProvider";
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <GamepadNavigator />
           <AudioUnlock />
           <SettingsEffects />
+          <Offline />
         </ZontoProvider>
       </body>
     </html>

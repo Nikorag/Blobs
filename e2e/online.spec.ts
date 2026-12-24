@@ -1,17 +1,19 @@
 import { expect, test } from "@playwright/test";
-import { handSize, newPlayer, takeTurn } from "./helpers";
+import { handSize, newPlayer, openFriends, takeTurn } from "./helpers";
 
 test("two players: create, join by code, ready, start, call and play a card", async ({ browser }) => {
   const host = await newPlayer(browser, "Hosty");
   const guest = await newPlayer(browser, "Guesty");
 
   await host.page.goto("/");
+  await openFriends(host.page);
   await host.page.getByRole("button", { name: "Create a game" }).click();
   await expect(host.page.getByText("Game code", { exact: true })).toBeVisible();
   const code = (await host.page.locator("span.text-6xl").innerText()).trim();
   expect(code).toMatch(/^[A-Z]{4}$/);
 
   await guest.page.goto("/");
+  await openFriends(guest.page);
   await guest.page.getByLabel("Room code").fill(code);
   await guest.page.getByRole("button", { name: "Join" }).click();
   await expect(guest.page.getByText("Game code", { exact: true })).toBeVisible();
@@ -48,6 +50,7 @@ test("two players: create, join by code, ready, start, call and play a card", as
 test("a stranger's code gets a friendly error, not a crash", async ({ browser }) => {
   const p = await newPlayer(browser, "Lost");
   await p.page.goto("/");
+  await openFriends(p.page);
   await p.page.getByLabel("Room code").fill("ZZZZ");
   await p.page.getByRole("button", { name: "Join" }).click();
   await expect(p.page.getByText("No game found with that code")).toBeVisible();

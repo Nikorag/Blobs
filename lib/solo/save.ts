@@ -2,6 +2,7 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 import type { RoundMemory } from "@/lib/ai/types";
+import type { Look } from "@/lib/game/look";
 import type { Difficulty, Room } from "@/lib/game/types";
 
 const KEY = "blobs:solo";
@@ -9,7 +10,9 @@ const KEY = "blobs:solo";
 export interface SoloConfig {
   name: string;
   /** One entry per computer opponent. */
-  bots: { name: string; level: Difficulty }[];
+  bots: { name: string; level: Difficulty; look?: Look }[];
+  /** The player's own blob. */
+  look?: Look;
 }
 
 export interface SoloSave {

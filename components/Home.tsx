@@ -3,43 +3,61 @@
 import { ZontoAchievementsModal } from "@zonto/sdk/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ApiError, createRoom, joinRoom } from "@/lib/client/api";
-import { randomName, saveIdentity, useIdentity } from "@/lib/client/identity";
-import { Logo } from "./Logo";
-import { useCosmetics } from "./CosmeticsProvider";
-import { Sheet } from "./Sheet";
-import { StoreSheet } from "./StoreSheet";
-import { LeaderboardsSheet } from "./LeaderboardsSheet";
-import { SettingsSheet } from "./SettingsSheet";
-import { SoloSetup } from "./SoloSetup";
+import { play } from "@/lib/client/audio";
+import { useIdentity, vibrate } from "@/lib/client/identity";
+import { useMusic } from "@/lib/client/useMusic";
+import type { Slot } from "@/lib/cosmetics/catalog";
+import { defaultLook } from "@/lib/game/look";
+import { dailyReady, localDay, questsFor } from "@/lib/progress/progress";
 import { clearSolo, useSoloSave, useSoloSaveBroken } from "@/lib/solo/save";
+import { Avatar } from "./Avatar";
+import { BlobSheet } from "./BlobSheet";
+import { useCosmetics } from "./CosmeticsProvider";
+import { Coin, Icon, type IconName } from "./Icon";
+import { LeaderboardsSheet } from "./LeaderboardsSheet";
+import { LevelBadge } from "./LevelBadge";
+import { Logo } from "./Logo";
+import { NameField } from "./NameField";
+import { ProfileSheet } from "./ProfileSheet";
+import { DailySheet, QuestsSheet } from "./RewardsSheets";
+import { Rules } from "./Rules";
+import { SettingsSheet } from "./SettingsSheet";
+import { Sheet } from "./Sheet";
+import { SoloSetup } from "./SoloSetup";
+import { StoreSheet } from "./StoreSheet";
 import { useZonto } from "./ZontoProvider";
+
+type Panel = "solo" | "friends" | "profile" | "blob" | "daily" | "quests" | "ranks" | "rules" | "settings" | "achievements";
+
+const problem = (err: unknown, missing: string) => (err instanceof ApiError ? (err.status === 404 ? missing : err.message) : "Something went wrong. Check your connection and try again.");
 
 export function Home() {
   const router = useRouter();
   const identity = useIdentity();
-  const [typedName, setName] = useState<string | null>(null);
-  const name = typedName ?? identity?.name ?? "";
-  const [code, setCode] = useState("");
-  const [busy, setBusy] = useState<"create" | "join" | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [showRules, setShowRules] = useState(false);
-  const [showSolo, setShowSolo] = useState(false);
-  const [showSettings, setShowSettings] = useState(false);
-  const soloSave = useSoloSave();
-  const soloBroken = useSoloSaveBroken();
-
-  const resumable = soloSave && soloSave.room.phase !== "End" ? soloSave : null;
-
-  const [showAchievements, setShowAchievements] = useState(false);
   const zonto = useZonto();
   const cosmetics = useCosmetics();
-  const [showStore, setShowStore] = useState(false);
-  const [showBoards, setShowBoards] = useState(false);
+  useMusic("menu");
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [shop, setShop] = useState<Slot | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pokes, setPokes] = useState(0);
+  const soloSave = useSoloSave();
+  const soloBroken = useSoloSaveBroken();
+  const resumable = soloSave && soloSave.room.phase !== "End" ? soloSave : null;
   const { pendingLobby, clearPendingLobby } = zonto;
+  const close = () => setPanel(null);
 
-  const ready = identity !== null && name.trim().length > 0;
+  // Next keeps this page alive while you play. Come back to the front of it, not to an open sheet.
+  useLayoutEffect(
+    () => () => {
+      setPanel(null);
+      setShop(null);
+      setError(null);
+    },
+    [],
+  );
 
   // Launched from an accepted Zonto lobby invite: skip the menus and take the seat.
   useEffect(() => {
@@ -48,190 +66,205 @@ export function Home() {
     const seat = (zonto.player?.gamertag ?? identity.name).slice(0, 16);
     joinRoom(pendingLobby, identity.id, seat)
       .then((res) => router.push(`/room/${res.code}`))
-      .catch((err) =>
-        setError(err instanceof ApiError ? (err.status === 404 ? "That invite has expired" : err.message) : "Something went wrong"),
-      );
+      .catch((err) => setError(problem(err, "That invite has expired")));
   }, [pendingLobby, identity, clearPendingLobby, zonto.player, router]);
 
-  async function go(kind: "create" | "join") {
-    if (!identity || busy) return;
-    setBusy(kind);
-    setError(null);
-    const finalName = name.trim();
-    const next = { ...identity, name: finalName };
-    saveIdentity(next);
-    try {
-      const res =
-        kind === "create"
-          ? await createRoom(next.id, finalName)
-          : await joinRoom(code, next.id, finalName);
-      router.push(`/room/${res.code}`);
-    } catch (err) {
-      setError(err instanceof ApiError ? (err.status === 404 ? "No game found with that code" : err.message) : "Something went wrong");
-      setBusy(null);
-    }
-  }
+  const loaded = cosmetics.status === "ready";
+  const look = cosmetics.savedLook ?? defaultLook(0);
+  // The date is only read once we're running on the player's device.
+  const giftWaiting = loaded && dailyReady(cosmetics.daily, localDay());
+  const questsWaiting = loaded ? questsFor(cosmetics.quests, localDay()).filter((q) => !q.claimed && q.progress >= q.goal).length : 0;
 
   return (
-    <main className="safe-top safe-bottom mx-auto flex min-h-dvh w-full max-w-md flex-col px-5">
-      <div className="flex flex-1 flex-col items-center justify-center py-8">
-        <Logo />
-        <p className="mt-3 max-w-[18rem] text-center text-[0.95rem] text-muted">
-          Call your tricks. Win exactly that many. Don&apos;t get blobbed.
-        </p>
+    <main className="relative isolate mx-auto h-dvh min-h-[34rem] w-full max-w-md overflow-hidden sm:max-w-none">
+      {/* The stage is part of the artwork, so everything on it is placed relative to the picture's height. */}
+      <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#0f1f55_40%,#123a4c_62%,#0b1238_80%)]">
+        <div className="absolute inset-x-0 top-[-24%] mx-auto h-full bg-cover bg-center [mask-image:linear-gradient(#000_84%,transparent)] sm:max-w-[60vh] sm:[mask-composite:intersect] sm:[mask-image:linear-gradient(#000_84%,transparent),linear-gradient(90deg,transparent,#000_18%,#000_82%,transparent)]" style={{ backgroundImage: "url(/art/home.webp)" }} />
       </div>
 
-      <div className="glass anim-pop space-y-5 rounded-3xl p-5">
-        <label className="block">
-          <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted">Your name</span>
-          <div className="flex gap-2">
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={16}
-              autoComplete="nickname"
-              enterKeyHint="done"
-              className="h-13 min-w-0 flex-1 rounded-2xl border border-line bg-black/25 px-4 text-lg font-semibold outline-none focus:border-accent"
-            />
-            <button
-              type="button"
-              aria-label="Random name"
-              onClick={() => setName(randomName())}
-              className="btn btn-ghost !min-h-13 !px-4 text-xl"
-            >
-              🎲
-            </button>
-          </div>
-        </label>
+      <div className="relative mx-auto h-full max-w-md">
+        <header className="safe-top flex items-center gap-2 px-3">
+          <button onClick={() => setPanel("profile")} aria-label="Your profile" className="flex min-w-0 items-center gap-2 pr-2">
+            <LevelBadge xp={cosmetics.xp} />
+            <span className="truncate font-bold [text-shadow:0_1px_4px_#000]">{identity?.name ?? ""}</span>
+          </button>
+          <span className="flex-1" />
+          <button onClick={() => setShop("shape")} aria-label={`${cosmetics.coins} coins. Open the shop`} className="plate flex h-11 items-center gap-1.5 rounded-2xl pl-2.5 pr-3 text-lg font-bold tabular-nums">
+            <Coin className="size-6" />
+            {cosmetics.coins}
+          </button>
+          <button onClick={() => setPanel("settings")} aria-label="Settings" className="icon-btn">
+            <Icon name="gear" />
+          </button>
+        </header>
 
-        <button className="btn btn-primary w-full" disabled={!ready || busy !== null} onClick={() => go("create")}>
-          {busy === "create" ? "Creating…" : "Create a game"}
-        </button>
-
-        <button className="btn btn-ghost w-full" disabled={!ready} onClick={() => setShowSolo(true)}>
-          Play vs CPU
-        </button>
-        {resumable && (
-          <Link href="/solo" className="btn btn-ghost w-full !border-accent/40 text-accent">
-            Resume game · round {resumable.room.roundNumber}
-          </Link>
-        )}
-
-        <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-wider text-muted">
-          <span className="h-px flex-1 bg-line" />
-          or join
-          <span className="h-px flex-1 bg-line" />
+        <div className="absolute inset-x-0 top-[13%] flex flex-col items-center">
+          <Logo wordmark />
+          <p className="plate mt-3 rounded-full [@media(max-height:700px)]:hidden px-4 py-1 text-center text-[0.95rem] font-semibold">Call it. Win it. Don&apos;t get blobbed.</p>
         </div>
 
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            go("join");
-          }}
-        >
-          <input
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4))}
-            placeholder="CODE"
-            inputMode="text"
-            autoCapitalize="characters"
-            autoCorrect="off"
-            spellCheck={false}
-            aria-label="Room code"
-            className="h-13 min-w-0 flex-1 rounded-2xl border border-line bg-black/25 px-4 text-center text-xl font-black uppercase tracking-[0.4em] outline-none placeholder:text-white/50 focus:border-accent"
-          />
-          <button type="submit" className="btn btn-ghost !min-h-13" disabled={!ready || code.length !== 4 || busy !== null}>
-            {busy === "join" ? "…" : "Join"}
+        {/* Your blob, on its stage. Poke it. */}
+        <div className="absolute inset-x-0 bottom-[42.5%] flex justify-center">
+          <span aria-hidden className="absolute -bottom-1.5 h-5 w-32 rounded-[50%] bg-black/35 blur-[3px]" />
+          <button
+            aria-label="Your blob"
+            onClick={() => {
+              setPokes((n) => n + 1);
+              play("trickLost", { rate: 1.1 + Math.random() * 0.5, volume: 1.4 });
+              vibrate(12);
+            }}
+            className="relative"
+          >
+            <div key={pokes} className={pokes ? "anim-squish" : ""}>
+              <Avatar look={look} size="hero" mood={pokes % 5 === 4 ? "happy" : undefined} className="anim-jiggle max-h-[19dvh] max-w-[19dvh] [font-size:min(10rem,19dvh)]!" />
+            </div>
           </button>
-        </form>
+          <button onClick={() => setPanel("blob")} aria-label="Change your blob" className="icon-btn !absolute bottom-0 left-1/2 ml-[4.2rem] !rounded-full">
+            <Icon name="brush" />
+          </button>
+        </div>
 
-        {soloBroken && (
-          <p role="status" className="rounded-xl bg-white/10 px-3 py-2 text-center text-sm font-semibold text-muted">
-            Your saved CPU game is damaged and can&apos;t be resumed.{" "}
-            <button onClick={clearSolo} className="text-accent underline underline-offset-4">
-              Clear it
+        <nav aria-label="More" className="absolute inset-x-3 top-[33%] flex justify-between">
+          <div className="space-y-3">
+            <SideButton label="Gift" icon="gift" badge={giftWaiting ? "!" : null} onClick={() => setPanel("daily")} />
+            <SideButton label="Quests" icon="quest" badge={questsWaiting || null} onClick={() => setPanel("quests")} />
+          </div>
+          <div className="space-y-3">
+            <SideButton label="Shop" icon="shop" onClick={() => setShop("shape")} />
+            <SideButton label="Ranks" icon="ranks" onClick={() => setPanel("ranks")} />
+          </div>
+        </nav>
+
+        <div className="safe-bottom absolute inset-x-0 bottom-0 space-y-3 px-5">
+          {(error || soloBroken) && (
+            <p role="alert" className="rounded-2xl bg-[#3a1233] px-3 py-2 text-center text-sm font-semibold text-[#ffb3bc]">
+              {error ?? "Your saved CPU game is damaged and can't be resumed."}{" "}
+              {!error && (
+                <button onClick={clearSolo} className="min-h-8 text-accent underline underline-offset-4">
+                  Clear it
+                </button>
+              )}
+            </p>
+          )}
+          {resumable && (
+            <Link href="/solo" className="btn btn-primary !min-h-16 w-full !rounded-3xl !text-xl">
+              <Icon name="play" /> Resume game · round {resumable.room.roundNumber}
+            </Link>
+          )}
+          <button className={`btn w-full !rounded-3xl ${resumable ? "btn-ghost" : "btn-primary !min-h-[4.5rem] !text-2xl"}`} disabled={!identity} onClick={() => setPanel("solo")}>
+            {!resumable && <Icon name="play" className="size-7" />} Play vs CPU
+          </button>
+          <div className="flex gap-3">
+            <button className="btn btn-second flex-1" disabled={!identity} onClick={() => setPanel("friends")}>
+              <Icon name="friends" /> Play with friends
             </button>
-          </p>
-        )}
-
-        {error && (
-          <p role="alert" className="rounded-xl bg-bad/15 px-3 py-2 text-center text-sm font-semibold text-bad">
-            {error}
-          </p>
-        )}
+            <button className="btn btn-ghost !px-4" onClick={() => setPanel("rules")} aria-label="How to play">
+              <Icon name="help" />
+            </button>
+          </div>
+        </div>
       </div>
 
-      <div className="mx-auto my-5 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm font-semibold text-muted">
-        <button onClick={() => setShowRules(true)} className="underline-offset-4 hover:underline">
-          How to play
-        </button>
-        <Link href="/board" className="underline-offset-4 hover:underline">
-          Open the Board
-        </Link>
-        <button onClick={() => setShowSettings(true)} className="underline-offset-4 hover:underline">
-          Settings
-        </button>
-        <Link href="/privacy" className="underline-offset-4 hover:underline">
-          Privacy
-        </Link>
-        <button onClick={() => setShowBoards(true)} className="underline-offset-4 hover:underline">
-          Leaderboards
-        </button>
-        <button onClick={() => setShowStore(true)} className="underline-offset-4 hover:underline">
-          Store{cosmetics.status === "ready" && ` · 🪙 ${cosmetics.coins}`}
-        </button>
-        {zonto.status === "signedIn" && (
-          <>
-            <button onClick={() => setShowAchievements(true)} className="underline-offset-4 hover:underline">
-              Achievements
-            </button>
-            <button onClick={zonto.signOut} className="underline-offset-4 hover:underline">
-              Signed in as {zonto.player?.gamertag} · Sign out
-            </button>
-          </>
-        )}
-        {zonto.status === "signedOut" && (
-          <button onClick={zonto.signIn} className="text-accent underline-offset-4 hover:underline">
-            Sign in with Zonto
-          </button>
-        )}
-      </div>
-
-      <LeaderboardsSheet open={showBoards} onClose={() => setShowBoards(false)} />
-
-      <ZontoAchievementsModal client={zonto.client} open={showAchievements} onClose={() => setShowAchievements(false)} />
-
-      {showStore && <StoreSheet open onClose={() => setShowStore(false)} />}
-
-      {showSolo && <SoloSetup open onClose={() => setShowSolo(false)} playerName={name.trim()} />}
-
-      <SettingsSheet open={showSettings} onClose={() => setShowSettings(false)} />
-
-      <Sheet open={showRules} title="How to play" onClose={() => setShowRules(false)}>
+      <ProfileSheet open={panel === "profile"} onClose={close} onDesign={() => setPanel("blob")} onAchievements={() => setPanel("achievements")} />
+      <DailySheet open={panel === "daily"} onClose={close} />
+      <QuestsSheet open={panel === "quests"} onClose={close} />
+      <LeaderboardsSheet open={panel === "ranks"} onClose={close} />
+      <ZontoAchievementsModal client={zonto.client} open={panel === "achievements"} onClose={close} />
+      <BlobSheet open={panel === "blob"} look={look} onChange={cosmetics.rememberLook} onClose={close} onShop={setShop} />
+      {shop && <StoreSheet open onClose={() => setShop(null)} look={look} onWear={cosmetics.rememberLook} initialSlot={shop} />}
+      {panel === "solo" && identity && <SoloSetup open onClose={close} playerName={identity.name} look={look} />}
+      {panel === "friends" && <FriendsSheet onClose={close} />}
+      <SettingsSheet open={panel === "settings"} onClose={close}>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <Link href="/board" className="btn btn-ghost !min-h-12 text-sm">
+            <Icon name="tv" className="size-5" /> The Board
+          </Link>
+          <Link href="/privacy" className="btn btn-ghost !min-h-12 text-sm">
+            <Icon name="lock" className="size-5" /> Privacy
+          </Link>
+        </div>
+      </SettingsSheet>
+      <Sheet open={panel === "rules"} title="How to play" onClose={close}>
         <Rules />
       </Sheet>
     </main>
   );
 }
 
-export function Rules() {
+function SideButton({ label, icon, badge = null, onClick }: { label: string; icon: IconName; badge?: string | number | null; onClick: () => void }) {
   return (
-    <ol className="space-y-3 text-[0.95rem] leading-snug text-ink/90">
-      {[
-        ["Deal", "Round one is 7 cards each, then 6, 5… down to a single card. A card is turned up for trumps."],
-        ["Call", "Before play, everyone says how many tricks they'll win. The dealer calls last and can't make the total equal the number of tricks, so someone is always wrong."],
-        ["Play", "The player after the dealer leads. You must follow suit if you can. Highest card of the led suit wins, but any trump beats it. Winner leads next."],
-        ["Score", "Hit your call exactly and you score that number. Miss — over or under — and you're blobbed for −1."],
-        ["Taking too long?", "In an online game you have 60 seconds per turn. A countdown shows for the last 15, then the table can play a sensible move for you. Miss two turns in a row and the game plays your seat until you tap back in; the next time you play, it's yours again."],
-      ].map(([title, body], i) => (
-        <li key={title} className="flex gap-3">
-          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-sm font-black text-accent-ink">{i + 1}</span>
-          <p>
-            <b>{title}.</b> {body}
+    <button onClick={onClick} aria-label={badge ? `${label}, ready to collect` : label} className="relative flex w-15 flex-col items-center gap-1">
+      <span className={`icon-btn !size-14 !rounded-[1.25rem] ${badge ? "anim-bob" : ""}`}>
+        <Icon name={icon} className="size-7" />
+        {badge && <span className="absolute -right-1.5 -top-1.5 grid size-6 place-items-center rounded-full border-2 border-white bg-[#e8375f] text-xs font-bold">{badge}</span>}
+      </span>
+      <span aria-hidden className="text-sm font-bold [text-shadow:0_1px_4px_#000,0_0_2px_#000]">{label}</span>
+    </button>
+  );
+}
+
+/** Start a table for friends, or join theirs. */
+function FriendsSheet({ onClose }: { onClose: () => void }) {
+  const router = useRouter();
+  const identity = useIdentity();
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState<"create" | "join" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const going = useRef(false);
+
+  async function go(kind: "create" | "join") {
+    if (!identity || going.current) return;
+    going.current = true;
+    setBusy(kind);
+    setError(null);
+    try {
+      const res = kind === "create" ? await createRoom(identity.id, identity.name) : await joinRoom(code, identity.id, identity.name);
+      router.push(`/room/${res.code}`);
+    } catch (err) {
+      setError(problem(err, "No game found with that code"));
+      going.current = false;
+      setBusy(null);
+    }
+  }
+
+  return (
+    <Sheet open title="Play with friends" onClose={onClose}>
+      <div className="space-y-5 pb-2">
+        <NameField />
+        <button className="btn btn-primary w-full" disabled={!identity || busy !== null} onClick={() => go("create")}>
+          {busy === "create" ? "Creating…" : "Create a game"}
+        </button>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void go("join");
+          }}
+        >
+          <span className="mb-1.5 block text-sm font-bold text-muted">Got a code from a friend?</span>
+          <div className="flex gap-2">
+            <input
+              value={code}
+              onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4))}
+              placeholder="CODE"
+              inputMode="text"
+              autoCapitalize="characters"
+              autoCorrect="off"
+              spellCheck={false}
+              aria-label="Room code"
+              className="h-13 min-w-0 flex-1 rounded-2xl border border-line bg-black/30 px-4 text-center text-xl font-bold uppercase tracking-[0.4em] outline-none placeholder:text-white/50 focus:border-accent"
+            />
+            <button type="submit" className="btn btn-second !min-h-13" disabled={!identity || code.length !== 4 || busy !== null}>
+              {busy === "join" ? "…" : "Join"}
+            </button>
+          </div>
+        </form>
+        {error && (
+          <p role="alert" className="rounded-xl bg-bad/15 px-3 py-2 text-center text-sm font-semibold text-bad">
+            {error}
           </p>
-        </li>
-      ))}
-    </ol>
+        )}
+        <p className="text-center text-sm text-muted">2 to 8 players, each on their own phone. You can fill empty seats with CPU players.</p>
+      </div>
+    </Sheet>
   );
 }

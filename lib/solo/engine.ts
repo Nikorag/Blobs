@@ -43,6 +43,13 @@ export class SoloEngine {
     };
   }
 
+  /** What a good player would weigh up in the human's seat, using only what the human can see. Null if it isn't their turn. */
+  hintInput(): BotInput | null {
+    const { room, memory } = this.save;
+    if ((room.phase !== "Call" && room.phase !== "Play") || room.players[room.turnIdx].id !== HUMAN_ID) return null;
+    return { view: this.view(), memory: structuredClone(memory), difficulty: "hard" };
+  }
+
   /** Apply an action for any player. Throws GameError if illegal. */
   apply(playerId: string, action: Action): void {
     applyAction(this.save.room, playerId, action, { now: Date.now(), rng: Math.random });

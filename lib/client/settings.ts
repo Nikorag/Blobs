@@ -5,15 +5,19 @@ const KEY = "blobs:settings";
 export interface Settings {
   /** Sound effects. */
   sound: boolean;
+  /** Background music. */
+  music: boolean;
   /** Vibration on supported devices. */
   haptics: boolean;
   /** Play with reduced motion even if the device doesn't ask for it. */
   reducedMotion: boolean;
   /** Bigger cards in your hand. */
   largeCards: boolean;
+  /** Computer opponents think and clear tricks faster (CPU games only). */
+  fastPlay: boolean;
 }
 
-export const DEFAULT_SETTINGS: Settings = { sound: true, haptics: true, reducedMotion: false, largeCards: false };
+export const DEFAULT_SETTINGS: Settings = { sound: true, music: true, haptics: true, reducedMotion: false, largeCards: false, fastPlay: false };
 
 /** Merge whatever was stored over the defaults, ignoring anything of the wrong type. */
 export function parseSettings(raw: string | null): Settings {
@@ -54,12 +58,19 @@ export function updateSettings(patch: Partial<Settings>): void {
   listeners.forEach((l) => l());
 }
 
+export function onSettingsChange(cb: () => void): () => void {
+  listeners.add(cb);
+  return () => listeners.delete(cb);
+}
+
+/** True if the player, or their device, has asked for less movement. */
+export function prefersReducedMotion(): boolean {
+  return getSettings().reducedMotion || (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+
 export function useSettings(): Settings {
   return useSyncExternalStore(
-    (cb) => {
-      listeners.add(cb);
-      return () => listeners.delete(cb);
-    },
+    onSettingsChange,
     getSettings,
     () => DEFAULT_SETTINGS,
   );

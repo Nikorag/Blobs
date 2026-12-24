@@ -68,4 +68,16 @@ The "next round" timer and trick resolution are modelled as game state rather th
 
 ## Sound
 
-All sound effects are synthesised in the browser with the Web Audio API (`lib/client/audio.ts`): a few oscillator notes per event. There are **no audio files**, so nothing is downloaded and there are no third-party assets or licences to track. Sound starts after the first tap (browsers require a gesture), is off while the tab is hidden, and can be muted from the home footer or the in-game menu; the choice is kept in local storage.
+Music and effects are MP3s in `public/audio`, generated with ElevenLabs, played through the Web Audio API (`lib/client/audio.ts`). If a file can't be loaded, a short synthesised version of the effect plays instead. Sound starts after the first tap (browsers require a gesture) and is off while the tab is hidden. Music and effects are muted separately in Settings; the choice is kept in local storage.
+
+## Artwork
+
+`public/art` and the app icons were generated locally with mflux (Z-Image Turbo). Blobs, cards, suits and icons are drawn in code (`Avatar`, `PlayingCard`, `Suit`, `Icon`).
+
+## Progress and rewards
+
+Levels, coins, daily gifts, quests and lifetime stats are pure functions in `lib/progress/progress.ts`, kept in the wallet (`lib/cosmetics/wallet.ts`). Signed-in players' wallets live in their Zonto cloud save. Guests' live on the device and are merged into the account when they first sign in.
+
+## Playing offline
+
+`public/sw.js` saves the home screen, CPU games, art and audio on the device (production builds only). Online play always uses the network. Bump `PAGES`/`FILES` in that file if the caching rules change.

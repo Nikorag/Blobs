@@ -12,12 +12,17 @@ interface Props {
   /** The player's chosen blob. Falls back to the default face for `index`. */
   look?: Look;
   index?: number;
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl" | "hero";
   className?: string;
+  /** How they feel about what just happened. Borrows a face without changing the player's own. */
+  mood?: Mood;
 }
 
-const SIZES = { sm: "size-8", md: "size-11", lg: "size-16" };
-const FONT = { sm: "2rem", md: "2.75rem", lg: "4rem" };
+export type Mood = "happy" | "sad";
+const MOODS: Record<Mood, { eyes: Eyes; mouth: Mouth }> = { happy: { eyes: "happy", mouth: "grin" }, sad: { eyes: "crossed", mouth: "sad" } };
+
+const SIZES = { sm: "size-8", md: "size-11", lg: "size-16", xl: "size-28", hero: "size-40" };
+const FONT = { sm: "2rem", md: "2.75rem", lg: "4rem", xl: "7rem", hero: "10rem" };
 
 const SHAPE_CLASS: Record<Shape, string> = {
   jelly: "rounded-[52%_48%_42%_42%/62%_62%_38%_38%]",
@@ -195,8 +200,8 @@ function skinPaint(skin: Skin, h: number): { base?: string; overlay?: string } {
 }
 
 /** A glossy jelly blob with a little face. */
-export function Avatar({ look, index = 0, size = "md", className = "" }: Props) {
-  const { shape, eyes, mouth, skin, hat, color } = look ?? defaultLook(index);
+export function Avatar({ look, index = 0, size = "md", className = "", mood }: Props) {
+  const { shape, eyes, mouth, skin, hat, color } = { ...(look ?? defaultLook(index)), ...(mood && MOODS[mood]) };
   const h = avatarHue(color);
   const paint = skinPaint(skin, h);
   return (
@@ -213,7 +218,10 @@ export function Avatar({ look, index = 0, size = "md", className = "" }: Props) 
       {/* gloss */}
       <span className="absolute left-[16%] top-[12%] h-[20%] w-[30%] -rotate-[25deg] rounded-full bg-white/70 blur-[0.5px]" />
       <span className="absolute left-[56%] top-[14%] size-[8%] rounded-full bg-white/60" />
-      {EYES_NODE[eyes]}
+      {/* Blinks now and then, each blob on its own beat. */}
+      <span className="anim-blink absolute inset-0" style={{ animationDelay: `${-((color * 1.7 + shape.length) % 5)}s` }}>
+        {EYES_NODE[eyes]}
+      </span>
       <span className={`absolute left-1/2 top-[64%] -translate-x-1/2 border-[#3b1d2e]/85 ${MOUTH_CLASS[mouth]}`} />
       {HATS_NODE[hat]}
     </div>

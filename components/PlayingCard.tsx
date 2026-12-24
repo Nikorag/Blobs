@@ -1,9 +1,10 @@
 "use client";
 
-import { cardName, rankLabel, SUIT_INFO } from "@/lib/game/cards";
+import { cardName, rankLabel } from "@/lib/game/cards";
 import type { CardStyle } from "@/lib/game/look";
 import type { Card, Suit } from "@/lib/game/types";
 import { useCosmetics } from "./CosmeticsProvider";
+import { CourtBlob, SuitMark } from "./Suit";
 
 /** Whose card style to draw: yours always shows in your chosen style, everyone else's in theirs. */
 export function cardStyleOf(view: { you: string; players: { id: string; look: { cards: CardStyle } }[] }, playerId: string | null, equipped: CardStyle): CardStyle {
@@ -23,13 +24,14 @@ export function cardTilt(card: Card): React.CSSProperties {
   return { "--tilt": `${deg}deg` } as React.CSSProperties;
 }
 
-export type CardSize = "xs" | "sm" | "md" | "lg";
+export type CardSize = "xs" | "sm" | "md" | "lg" | "xl";
 
-const SIZES: Record<CardSize, { box: string; corner: string; pip: string }> = {
-  xs: { box: "w-8 h-11 rounded-lg", corner: "text-[12px]", pip: "text-lg" },
-  sm: { box: "w-11 h-16 rounded-[0.7rem]", corner: "text-sm", pip: "text-2xl" },
-  md: { box: "w-[3.75rem] h-[5.5rem] rounded-2xl", corner: "text-base", pip: "text-4xl" },
-  lg: { box: "w-[4.5rem] h-[6.5rem] rounded-2xl", corner: "text-lg", pip: "text-5xl" },
+const SIZES: Record<CardSize, { box: string; corner: string; pip: string; court: string }> = {
+  xs: { box: "w-8 h-11 rounded-lg", corner: "text-[12px]", pip: "size-4", court: "size-5" },
+  sm: { box: "w-11 h-16 rounded-[0.7rem]", corner: "text-base", pip: "size-6", court: "size-8" },
+  md: { box: "w-[3.75rem] h-[5.5rem] rounded-xl", corner: "text-lg", pip: "size-8", court: "size-10" },
+  lg: { box: "w-[4.75rem] h-[6.9rem] rounded-2xl", corner: "text-[1.35rem]", pip: "size-10", court: "size-[3.4rem]" },
+  xl: { box: "w-[5.5rem] h-32 rounded-2xl", corner: "text-2xl", pip: "size-12", court: "size-16" },
 };
 
 /** Each suit gets its own jelly colour, like the coloured blobs on the cards in the key art. */
@@ -84,28 +86,29 @@ export function PlayingCard({ card, size = "md", className = "", style, minimal 
   const equipped = useCosmetics().cards;
   const look = STYLES[styleId ?? equipped];
   const s = SIZES[size];
-  const suit = SUIT_INFO[card.suit];
   return (
     <div
       role="img"
       aria-label={cardName(card)}
       style={{ ...style, color: SUIT_COLOR[card.suit] }}
-      className={`relative shrink-0 select-none bg-gradient-to-b ${look.face} shadow-[inset_0_2px_0_rgb(255_255_255/0.9),0_6px_0_-1px_rgb(120_90_40/0.35),0_10px_16px_-4px_rgb(0_0_0/0.55)] ${s.box} ${className}`}
+      className={`relative shrink-0 select-none bg-gradient-to-b ${look.face} shadow-[inset_0_2px_0_rgb(255_255_255/0.9),inset_0_0_0_1px_rgb(120_90_40/0.18),0_3px_0_rgb(120_90_40/0.45),0_7px_12px_-3px_rgb(0_0_0/0.5)] ${s.box} ${className}`}
     >
       {minimal ? (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 font-bold leading-none [text-shadow:0_1px_0_rgb(0_0_0/0.12)]">
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 font-bold leading-none">
           <span className={s.corner}>{rankLabel(card.rank)}</span>
-          <span className={`${s.pip} [filter:drop-shadow(0_2px_0_rgb(0_0_0/0.18))]`}>{suit.symbol}</span>
+          <SuitMark suit={card.suit} gloss className={s.pip} />
         </div>
       ) : (
         <>
-          <div className={`absolute left-1.5 top-1 flex flex-col items-center font-bold leading-none [text-shadow:0_1px_0_rgb(0_0_0/0.12)] ${s.corner}`}>
-            <span>{rankLabel(card.rank)}</span>
-            <span className="-mt-px text-[0.85em]">{suit.symbol}</span>
+          <div className={`absolute left-1.5 top-1.5 flex w-[1.1em] flex-col items-center gap-[0.12em] font-bold leading-none ${s.corner}`}>
+            <span className={card.rank === 10 ? "-ml-px tracking-[-0.12em]" : ""}>{rankLabel(card.rank)}</span>
+            <SuitMark suit={card.suit} className="size-[0.72em]" />
           </div>
-          <div className={`absolute inset-0 flex items-center justify-center pt-2 leading-none [filter:drop-shadow(0_2px_0_rgb(0_0_0/0.18))] ${s.pip}`}>
-            {suit.symbol}
-          </div>
+          {card.rank >= 11 && card.rank <= 13 ? (
+            <CourtBlob rank={card.rank} className={`absolute bottom-[7%] right-[7%] ${s.court}`} />
+          ) : (
+            <SuitMark suit={card.suit} gloss className={`absolute bottom-[10%] right-[10%] ${card.rank === 14 ? s.court : s.pip}`} />
+          )}
         </>
       )}
     </div>
