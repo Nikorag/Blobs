@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { EMOTE_IDS, EMOTE_SHOW_MS, EMOTES } from "@/lib/game/emotes";
+import { Icon } from "./Icon";
 import type { PublicPlayer } from "@/lib/game/types";
 
 /**
@@ -40,12 +41,12 @@ export function EmotePicker({ onPick, disabled }: { onPick: (emote: (typeof EMOT
         onClick={() => setOpen((o) => !o)}
         aria-label="Send a reaction"
         aria-expanded={open}
-        className="grid size-9 place-items-center rounded-full bg-surface2 text-lg"
+        className="icon-btn"
       >
-        😀
+        <Icon name="smile" />
       </button>
       {open && (
-        <div className="anim-pop glass absolute bottom-full left-0 z-30 mb-2 grid w-max grid-cols-4 gap-1 rounded-2xl p-2">
+        <div className="anim-pop glass absolute bottom-full right-0 z-30 mb-2 grid w-max grid-cols-4 gap-1 rounded-2xl p-2">
           {EMOTE_IDS.map((id) => (
             <button
               key={id}

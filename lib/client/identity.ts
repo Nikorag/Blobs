@@ -55,6 +55,8 @@ export function useIdentity(): Identity | null {
 }
 
 export function vibrate(pattern: number | number[]): void {
+  // Browsers block (and complain about) buzzing before the first tap.
+  if (typeof navigator !== "undefined" && navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
   if (!getSettings().haptics) return;
   try {
     navigator.vibrate?.(pattern);

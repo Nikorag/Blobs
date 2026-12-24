@@ -3,22 +3,28 @@ import { cleanLook, defaultLook } from "@/lib/game/look";
 import type { RoomView } from "@/lib/game/types";
 import { scoreFor } from "@/lib/game/engine";
 import { SOLO_CODE } from "@/lib/solo/code";
-import { CARD_STYLES, type CardStyle, type Slot, itemKey, price } from "./catalog";
+import { addToQuests, addToStats, type Daily, dailyGift, dailyReady, emptyDaily, emptyQuests, emptyStats, gameFacts, LEVEL_UP_COINS, levelOf, parseDaily, parseQuests, parseStats, type Quests, questsFor, type Stats, xpFor } from "@/lib/progress/progress";
+import { CARD_STYLES, type CardStyle, type Slot, TABLES, type TableTheme, itemKey, price } from "./catalog";
 
-/** Everything the store remembers for a player. Lives in their Zonto cloud save. */
+/** Everything remembered about a player: in their Zonto cloud save, or on the device if they play as a guest. */
 export interface Wallet {
   v: 1;
   coins: number;
   /** itemKey()s of paid items bought. */
   owned: string[];
   cards: CardStyle;
+  table: TableTheme;
   /** The blob they last designed, re-applied when they join a lobby. */
   look: Look | null;
   /** Fingerprints of games already paid out, newest last. */
   awards: string[];
+  xp: number;
+  stats: Stats;
+  daily: Daily;
+  quests: Quests;
 }
 
-export const emptyWallet = (): Wallet => ({ v: 1, coins: 0, owned: [], cards: "classic", look: null, awards: [] });
+export const emptyWallet = (): Wallet => ({ v: 1, coins: 0, owned: [], cards: "classic", table: "meadow", look: null, awards: [], xp: 0, stats: emptyStats(), daily: emptyDaily(), quests: emptyQuests() });
 
 const MAX_AWARDS = 40;
 
@@ -32,8 +38,13 @@ export function parseWallet(data: unknown): Wallet {
     coins: Number.isFinite(raw.coins) ? Math.max(0, Math.floor(raw.coins as number)) : 0,
     owned: strings(raw.owned),
     cards: CARD_STYLES.includes(raw.cards as CardStyle) ? (raw.cards as CardStyle) : fresh.cards,
+    table: TABLES.includes(raw.table as TableTheme) ? (raw.table as TableTheme) : fresh.table,
     look: raw.look ? cleanLook(raw.look, defaultLook(0)) : null,
     awards: strings(raw.awards).slice(-MAX_AWARDS),
+    xp: Number.isFinite(raw.xp) ? Math.max(0, Math.floor(raw.xp as number)) : 0,
+    stats: parseStats(raw.stats),
+    daily: parseDaily(raw.daily),
+    quests: parseQuests(raw.quests),
   };
 }
 
@@ -72,4 +83,67 @@ export function gameFingerprint(view: RoomView): string {
   let h = 5381;
   for (let i = 0; i < rounds.length; i++) h = ((h * 33) ^ rounds.charCodeAt(i)) >>> 0;
   return `${view.code}:${view.history.length}:${h.toString(36)}`;
+}
+
+/** Settle a finished game: coins, experience, statistics and quests, exactly once per game. */
+export function settleGame(wallet: Wallet, view: RoomView, day: string): Wallet {
+  const coins = gameReward(view);
+  const paid = award(wallet, gameFingerprint(view), coins);
+  if (paid === wallet) return wallet;
+  const facts = gameFacts(view);
+  const xp = wallet.xp + xpFor(facts);
+  const levelsGained = levelOf(xp).level - levelOf(wallet.xp).level;
+  return {
+    ...paid,
+    coins: paid.coins + levelsGained * LEVEL_UP_COINS,
+    xp,
+    stats: addToStats(wallet.stats, facts),
+    quests: addToQuests(wallet.quests, facts, day),
+  };
+}
+
+/** Take today's gift. Unchanged if it has been taken already. */
+export function claimDaily(wallet: Wallet, day: string): Wallet {
+  if (!dailyReady(wallet.daily, day)) return wallet;
+  return { ...wallet, coins: wallet.coins + dailyGift(wallet.daily), daily: { last: day, count: wallet.daily.count + 1 } };
+}
+
+/** Collect a finished quest. Unchanged if it isn't finished, isn't one of today's, or was already collected. */
+export function claimQuest(wallet: Wallet, id: string, day: string): Wallet {
+  const quest = questsFor(wallet.quests, day).find((q) => q.id === id);
+  if (!quest || quest.claimed || quest.progress < quest.goal) return wallet;
+  const today = wallet.quests.day === day ? wallet.quests : { ...emptyQuests(), day };
+  return { ...wallet, coins: wallet.coins + quest.coins, quests: { ...today, claimed: [...today.claimed, id] } };
+}
+
+/** Has this guest done anything worth carrying over to an account? */
+export function hasProgress(w: Wallet): boolean {
+  return w.coins > 0 || w.xp > 0 || w.owned.length > 0 || w.look !== null || w.daily.count > 0;
+}
+
+/** Fold what a guest earned on this device into the account they've just signed in to. The account's own choices win. */
+export function mergeWallets(account: Wallet, guest: Wallet): Wallet {
+  const sum = (key: keyof Stats) => account.stats[key] + guest.stats[key];
+  const newer = guest.daily.last > account.daily.last ? guest.daily : account.daily;
+  return {
+    ...account,
+    coins: account.coins + guest.coins,
+    owned: [...new Set([...account.owned, ...guest.owned])],
+    cards: account.cards === "classic" ? guest.cards : account.cards,
+    table: account.table === "meadow" ? guest.table : account.table,
+    look: account.look ?? guest.look,
+    awards: [...new Set([...account.awards, ...guest.awards])].slice(-MAX_AWARDS),
+    xp: account.xp + guest.xp,
+    stats: {
+      games: sum("games"),
+      wins: sum("wins"),
+      rounds: sum("rounds"),
+      spotOn: sum("spotOn"),
+      bestScore: Math.max(...[account.stats, guest.stats].filter((s) => s.games > 0).map((s) => s.bestScore), account.stats.games || guest.stats.games ? -Infinity : 0),
+      bestStreak: Math.max(account.stats.bestStreak, guest.stats.bestStreak),
+    },
+    // One gift a day, however many places you play.
+    daily: { last: newer.last, count: Math.max(account.daily.count, guest.daily.count) },
+    quests: account.quests.day >= guest.quests.day ? account.quests : guest.quests,
+  };
 }

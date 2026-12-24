@@ -1,6 +1,6 @@
 "use client";
 
-import type { ZontoClient, ZontoPlayer } from "@zonto/sdk";
+import { type ZontoClient, ZontoError, type ZontoPlayer } from "@zonto/sdk";
 import { ZontoToasts } from "@zonto/sdk/react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { saveIdentity, useIdentity } from "@/lib/client/identity";
@@ -47,8 +47,9 @@ function runBoot(client: ZontoClient): Promise<Boot> {
       const token = storedToken();
       if (token) {
         client.setToken(token);
-        player = await client.me().catch(() => {
-          client.setToken(null);
+        player = await client.me().catch((err) => {
+          // Only forget the sign-in if it was refused. Starting up offline shouldn't sign anyone out.
+          if (err instanceof ZontoError && (err.status === 401 || err.status === 403)) client.setToken(null);
           return null;
         });
       }

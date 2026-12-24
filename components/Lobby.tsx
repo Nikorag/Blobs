@@ -6,15 +6,18 @@ import { useEffect, useRef, useState } from "react";
 import { lockedParts, type Slot } from "@/lib/cosmetics/catalog";
 import { saveIdentity } from "@/lib/client/identity";
 import { randomName } from "@/lib/client/identity";
+import type { Look } from "@/lib/game/look";
 import type { RoomView } from "@/lib/game/types";
 import type { RoomHandle } from "@/lib/client/roomHandle";
+import { useMusic } from "@/lib/client/useMusic";
 import { Avatar } from "./Avatar";
 import { BlobSheet } from "./BlobSheet";
 import { useCosmetics } from "./CosmeticsProvider";
+import { Icon } from "./Icon";
 import { StoreSheet } from "./StoreSheet";
 import { Logo } from "./Logo";
 import { QRCode } from "./QRCode";
-import { Rules } from "./Home";
+import { Rules } from "./Rules";
 import { InviteSheet } from "./InviteSheet";
 import { Sheet } from "./Sheet";
 import { useZonto } from "./ZontoProvider";
@@ -24,6 +27,7 @@ type Room = RoomHandle;
 const LEVELS = ["easy", "normal", "hard"] as const;
 
 export function Lobby({ room, view }: { room: Room; view: RoomView }) {
+  useMusic("menu");
   const router = useRouter();
   const [copied, setCopied] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -75,6 +79,11 @@ export function Lobby({ room, view }: { room: Room; view: RoomView }) {
     }
   }
 
+  function wear(look: Look) {
+    cosmetics.rememberLook(look);
+    void room.act({ type: "look", look });
+  }
+
   async function leave() {
     await room.act({ type: "leave" });
     router.push("/");
@@ -89,8 +98,8 @@ export function Lobby({ room, view }: { room: Room; view: RoomView }) {
     <main className="safe-top safe-bottom mx-auto flex min-h-dvh w-full max-w-md flex-col px-5">
       <header className="flex items-center justify-between py-2">
         <Logo compact />
-        <button onClick={() => setRules(true)} className="grid size-10 place-items-center rounded-full bg-surface2 font-bold" aria-label="How to play">
-          ?
+        <button onClick={() => setRules(true)} className="icon-btn" aria-label="How to play">
+          <Icon name="help" />
         </button>
       </header>
 
@@ -99,7 +108,7 @@ export function Lobby({ room, view }: { room: Room; view: RoomView }) {
         <span className="my-1 text-6xl font-black tracking-[0.25em] text-accent" aria-label={`Game code ${view.code.split("").join(" ")}`}>
           {view.code}
         </span>
-        <button onClick={share} className="btn btn-ghost mt-3 !min-h-11 text-sm">
+        <button onClick={share} className="btn btn-second mt-3 !min-h-12">
           {copied ? "Link copied ✓" : "Invite friends"}
         </button>
         {zonto.status === "signedIn" && (
@@ -202,14 +211,10 @@ export function Lobby({ room, view }: { room: Room; view: RoomView }) {
           setEditing(false);
         }}
       />
-      <BlobSheet open={designing} look={me.look} onChange={(look) => {
-          cosmetics.rememberLook(look);
-          room.act({ type: "look", look });
-        }}
-        onClose={() => setDesigning(false)}
+      <BlobSheet open={designing} look={me.look} onChange={wear} onClose={() => setDesigning(false)}
         onShop={setShopSlot}
       />
-      {shopSlot !== null && <StoreSheet open look={me.look} initialSlot={shopSlot} onClose={() => setShopSlot(null)} />}
+      {shopSlot !== null && <StoreSheet open look={me.look} onWear={wear} initialSlot={shopSlot} onClose={() => setShopSlot(null)} />}
       <Sheet open={qr} title="Scan to join" onClose={() => setQr(false)}>
         <div className="flex flex-col items-center gap-4 pb-2">
           {qr && <QRCode value={`${location.origin}/room/${view.code}`} label={`QR code to join game ${view.code}`} className="w-64" />}
@@ -258,7 +263,7 @@ function RenameSheet({
             className="h-13 min-w-0 flex-1 rounded-2xl border border-line bg-black/25 px-4 text-lg font-semibold outline-none focus:border-accent"
           />
           <button type="button" aria-label="Random name" onClick={() => setName(randomName())} className="btn btn-ghost !min-h-13 !px-4 text-xl">
-            🎲
+            <Icon name="dice" />
           </button>
         </div>
         <button type="submit" className="btn btn-primary w-full" disabled={!name.trim()}>

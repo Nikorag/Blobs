@@ -212,7 +212,7 @@ function BoardPlayer({ player, serverNow, turn, dealer, phase }: { player: Publi
           {player.name}
           {dealer && <span className="ml-2 rounded-full bg-white px-2 py-0.5 align-middle text-sm font-black text-black">D</span>}
         </p>
-        <p className="text-lg font-semibold text-muted">{player.total} pts · 🂠{player.handCount}</p>
+        <p className="text-lg font-semibold text-muted">{player.total} pts · {player.handCount} {player.handCount === 1 ? "card" : "cards"}</p>
       </div>
       <span className={`rounded-full px-4 py-1 text-3xl font-black tabular-nums ${cls}`}>{tally}</span>
     </li>
@@ -226,7 +226,10 @@ function BoardEnd({ view }: { view: RoomView }) {
   return (
     <div className="grid min-h-0 flex-1 grid-cols-1 gap-8 lg:grid-cols-2">
       <section className="anim-pop flex flex-col items-center justify-center text-center">
-        <span className="text-8xl" aria-hidden>🏆</span>
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element -- static sprite */}
+          <img src="/art/trophy.webp" alt="" className="size-40" />
+        </>
         <p className="mt-4 text-xl font-bold uppercase tracking-widest text-muted">{winners.length > 1 ? "It's a tie" : "Winner"}</p>
         <h1 className="mt-2 text-7xl font-black text-accent">{winners.map((w) => w.p.name).join(" & ")}</h1>
         <p className="mt-2 text-2xl text-muted">with {best} points</p>

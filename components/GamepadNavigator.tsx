@@ -86,9 +86,9 @@ export function GamepadNavigator() {
     };
 
     const poll = (now: number) => {
-      raf = requestAnimationFrame(poll);
       const pad = Array.from(navigator.getGamepads?.() ?? []).find((p): p is Gamepad => !!p && p.connected);
       if (!pad) return;
+      raf = requestAnimationFrame(poll);
       const btn = (i: number) => !!pad.buttons[i]?.pressed;
 
       let dir: Direction | null = null;
@@ -109,11 +109,18 @@ export function GamepadNavigator() {
       });
     };
 
-    raf = requestAnimationFrame(poll);
+    // Only poll while there's a controller to read.
+    const start = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(poll);
+    };
+    if (Array.from(navigator.getGamepads?.() ?? []).some((p) => p?.connected)) start();
+    window.addEventListener("gamepadconnected", start);
     window.addEventListener("pointerdown", deactivate);
     window.addEventListener("keydown", deactivate);
     return () => {
       cancelAnimationFrame(raf);
+      window.removeEventListener("gamepadconnected", start);
       window.removeEventListener("pointerdown", deactivate);
       window.removeEventListener("keydown", deactivate);
       deactivate();

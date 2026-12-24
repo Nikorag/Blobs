@@ -3,13 +3,13 @@
 import { useEffect } from "react";
 import { play, unlockAudio } from "@/lib/client/audio";
 
-/** Starts audio on the first gesture and gives every `.btn` a click. Renders nothing. */
+/** Starts audio on the first gesture and gives every button a click. Renders nothing. */
 export function AudioUnlock() {
   useEffect(() => {
     const unlock = () => unlockAudio();
     const click = (e: MouseEvent) => {
       unlockAudio();
-      if (e.target instanceof Element && e.target.closest(".btn:not(:disabled)")) play("tap");
+      if (e.target instanceof Element && e.target.closest(".btn:not(:disabled), .icon-btn:not(:disabled)")) play("tap");
     };
     window.addEventListener("pointerdown", unlock, { passive: true });
     window.addEventListener("keydown", unlock);

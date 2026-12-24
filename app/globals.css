@@ -38,6 +38,7 @@
   --color-muted: var(--muted);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
+  --color-cream: var(--cream);
   --color-good: var(--good);
   --color-bad: var(--bad);
   --font-sans: var(--font-fredoka);
@@ -67,6 +68,11 @@ button,
 [role="button"] {
   touch-action: manipulation;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+img {
+  -webkit-user-drag: none;
 }
 
 .safe-top {
@@ -76,7 +82,31 @@ button,
   padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
 }
 
-/* Green baize with a varnished wooden rim, like the table in the key art. */
+/* Baize with a chunky rim. Each table theme recolours it (and the room behind) through these variables. */
+[data-table="lagoon"] {
+  --felt-1: #1794a5;
+  --felt-2: #0a4c66;
+  --wood-1: #e0b27a;
+  --wood-2: #8a5a34;
+}
+[data-table="candy"] {
+  --felt-1: #d4508f;
+  --felt-2: #7d1f5c;
+  --wood-1: #ffd9e8;
+  --wood-2: #d77aa6;
+}
+[data-table="ember"] {
+  --felt-1: #a8402a;
+  --felt-2: #541a1c;
+  --wood-1: #5a4a52;
+  --wood-2: #2a2027;
+}
+[data-table="starlight"] {
+  --felt-1: #5745b8;
+  --felt-2: #271d63;
+  --wood-1: #c9cdf5;
+  --wood-2: #6f74b8;
+}
 .felt {
   background:
     radial-gradient(60% 40% at 50% 8%, rgb(255 255 255 / 0.12), transparent 70%),
@@ -89,10 +119,16 @@ button,
 }
 
 .glass {
-  background: var(--surface);
+  /* A solid tint rather than a backdrop blur: it looks the same here and is far cheaper to draw. */
+  background: linear-gradient(180deg, rgb(48 54 118 / 0.82), rgb(30 35 88 / 0.82));
   border: 1px solid var(--border);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+}
+
+/* Dark plate for text that sits straight on the artwork. */
+.plate {
+  background: rgb(12 14 46 / 0.72);
+  border: 1px solid rgb(180 190 255 / 0.18);
+  box-shadow: 0 3px 0 rgb(6 8 32 / 0.5);
 }
 
 /* Focus ring while a gamepad is driving the UI (set by GamepadNavigator). */
@@ -138,7 +174,7 @@ button,
     0 6px 12px -6px rgb(255 200 61 / 0.5);
 }
 .btn-ghost {
-  background: linear-gradient(180deg, rgb(190 200 255 / 0.2), rgb(190 200 255 / 0.1));
+  background: linear-gradient(180deg, #4c54a6, #333a83);
   border: 1px solid var(--border);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.2),
@@ -149,6 +185,21 @@ button,
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.2),
     0 2px 0 rgb(8 10 40 / 0.7);
+}
+/* The second-most important thing on a screen. */
+.btn-second {
+  background: linear-gradient(180deg, #a98bff 0%, #8159f0 55%, #6a3fdc 100%);
+  color: #fff;
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.4),
+    0 5px 0 #43229c,
+    0 14px 22px -8px rgb(0 0 0 / 0.5);
+}
+.btn-second:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.3),
+    0 2px 0 #43229c;
 }
 .btn-danger {
   background: rgb(255 107 122 / 0.14);
@@ -210,12 +261,13 @@ button,
   }
 }
 @keyframes ring {
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgb(255 200 61 / 0.7);
+  from {
+    opacity: 0.9;
+    transform: scale(0.96);
   }
-  50% {
-    box-shadow: 0 0 0 6px rgb(255 200 61 / 0);
+  to {
+    opacity: 0;
+    transform: scale(1.22);
   }
 }
 @keyframes banner {
@@ -294,7 +346,7 @@ button,
   animation: card-in 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
 .anim-sheet {
-  animation: sheet-up 0.3s cubic-bezier(0.2, 0.9, 0.2, 1) both;
+  animation: sheet-up 0.3s cubic-bezier(0.2, 0.9, 0.2, 1) backwards;
 }
 .anim-fade {
   animation: fade-in 0.2s ease both;
@@ -302,11 +354,152 @@ button,
 .anim-pop {
   animation: pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
-.anim-ring {
-  animation: ring 1.4s ease-in-out infinite;
+/* A pulse around whoever's turn it is. Only opacity and scale move, so the GPU does all the work. */
+.anim-ring::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  border: 3px solid var(--accent);
+  pointer-events: none;
+  animation: ring 1.3s ease-out infinite;
 }
 .anim-banner {
   animation: banner 2.6s ease both;
+}
+
+
+/* A card thrown in from its player's seat (--fx, --fy). */
+@keyframes throw-in {
+  from {
+    opacity: 0;
+    transform: translate(var(--fx, 0), var(--fy, 60px)) scale(0.7) rotate(calc(var(--tilt, 0deg) + 140deg));
+  }
+  35% {
+    opacity: 1;
+  }
+  to {
+    transform: rotate(var(--tilt, 0deg));
+  }
+}
+.anim-throw {
+  transform: rotate(var(--tilt, 0deg));
+  animation: throw-in 0.38s cubic-bezier(0.15, 0.75, 0.3, 1.08) both;
+}
+@keyframes deal-in {
+  from {
+    opacity: 0;
+    transform: translate(var(--fx, 0), -55vh) rotate(160deg) scale(0.5);
+  }
+  30% {
+    opacity: 1;
+  }
+}
+.anim-deal {
+  animation: deal-in 0.45s cubic-bezier(0.2, 0.8, 0.3, 1.05) backwards;
+}
+@keyframes blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+.anim-blink {
+  transform-origin: 50% 48%;
+  animation: blink 5s linear infinite;
+}
+@keyframes bob {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+.anim-bob {
+  animation: bob 2.6s ease-in-out infinite;
+}
+@keyframes squish {
+  0% {
+    transform: scale(1);
+  }
+  25% {
+    transform: scale(1.22, 0.72);
+  }
+  50% {
+    transform: scale(0.86, 1.18);
+  }
+  75% {
+    transform: scale(1.07, 0.94);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.anim-squish {
+  transform-origin: 50% 100%;
+  animation: squish 0.55s ease-out both;
+}
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+.anim-shake {
+  animation: shake 0.32s ease both;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+.anim-rise {
+  animation: rise 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.1) backwards;
+}
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* Turning rays of light behind a prize. */
+.rays {
+  background: repeating-conic-gradient(rgb(255 215 110 / 0.28) 0 12deg, transparent 12deg 30deg);
+  mask-image: radial-gradient(closest-side, #000 20%, transparent);
+  animation: spin-slow 24s linear infinite;
+}
+
+.icon-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  border-radius: 1rem;
+  background: linear-gradient(180deg, #4c54a6, #333a83);
+  border: 1px solid rgb(190 200 255 / 0.3);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.25),
+    0 3px 0 rgb(8 10 40 / 0.75);
+  transition: transform 0.1s ease;
+}
+.icon-btn:active:not(:disabled) {
+  transform: translateY(2px) scale(0.97);
+}
+.icon-btn:disabled {
+  opacity: 0.45;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .no-scrollbar::-webkit-scrollbar {

@@ -36,6 +36,20 @@ export function defaultLook(index: number): Look {
   return { shape: "jelly", eyes: "dots", mouth: DEFAULT_MOUTHS[index % 4], skin: "plain", hat: "none", cards: "classic", color: index % HUES.length };
 }
 
+/** A blob with some character for a computer player: a random face and often a hat, in a colour of its own. */
+export function randomLook(color: number, rng: () => number = Math.random): Look {
+  const pick = <T>(list: readonly T[]): T => list[Math.floor(rng() * list.length)];
+  return {
+    shape: pick(SHAPES),
+    eyes: pick(["dots", "dots", "wide", "sleepy", "happy", "wink", "shades", "cyclops"] as const),
+    mouth: pick(["smirk", "smile", "o", "flat", "grin", "fang", "cat"] as const),
+    skin: pick(["plain", "plain", "spots", "stripes"] as const),
+    hat: pick(["none", "none", "cap", "beanie", "party", "cowboy", "tophat"] as const),
+    cards: "classic",
+    color: color % HUES.length,
+  };
+}
+
 const oneOf = <T extends string>(list: readonly T[], value: unknown, fallback: T): T =>
   list.includes(value as T) ? (value as T) : fallback;
 

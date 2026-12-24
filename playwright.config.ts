@@ -14,6 +14,7 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     ...devices["Pixel 7"],
+    launchOptions: { args: ["--mute-audio"] },
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
   },

@@ -11,7 +11,7 @@ const sections: { title: string; body: React.ReactNode }[] = [
     body: (
       <p>
         A random device id and your chosen name, in your browser&apos;s local storage, so a refresh puts you back in your seat. A game against the computer is also
-        saved there so you can resume it, along with your chosen cosmetics. None of this leaves your device in a CPU game. You can clear it any time from your
+        saved there so you can resume it, along with your settings, coins, level, stats and cosmetics, and a copy of the game itself so it opens without a connection. None of this leaves your device in a CPU game. You can clear it any time from your
         browser&apos;s site data.
       </p>
     ),
