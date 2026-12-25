@@ -1,0 +1,27 @@
+# Blobs Board for TVs. The phone and tablet app is ../.build/android.yml.
+schema_version: 1
+
+project:
+  name: Blobs Board
+  engine: capacitor
+  path: .
+
+android:
+  package_id: uk.co.nikorag.blobsboard
+  version_name: auto
+  version_code: auto
+  target_sdk: auto
+  orientation: landscape
+  permissions: [INTERNET]
+
+engine_options:
+  capacitor:
+    build_command: npm run build:android
+    build_env:
+      API_BASE_URL: https://blobs.nikorag.co.uk
+
+amazon:
+  enabled: false   # set true and add app_id once this app exists in the Amazon console
+  stage: upload
+  language: en_US
+  release_notes_file: store/amazon/release-notes.txt

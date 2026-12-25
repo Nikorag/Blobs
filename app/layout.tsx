@@ -3,10 +3,12 @@ import { Fredoka } from "next/font/google";
 import { AudioUnlock } from "@/components/AudioUnlock";
 import { CosmeticsProvider } from "@/components/CosmeticsProvider";
 import { GamepadNavigator } from "@/components/GamepadNavigator";
+import { NativeShell } from "@/components/NativeShell";
 import { Offline } from "@/components/Offline";
 import { SettingsEffects } from "@/components/SettingsEffects";
 import { StudioSplash } from "@/components/StudioSplash";
 import { ZontoProvider } from "@/components/ZontoProvider";
+import { APP } from "@/lib/client/app";
 import "./globals.css";
 
 const fredoka = Fredoka({ variable: "--font-fredoka", subsets: ["latin"] });
@@ -28,7 +30,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${fredoka.variable} h-full antialiased`}>
+    <html lang="en" data-tv={APP === "board" ? "" : undefined} className={`${fredoka.variable} h-full antialiased`}>
       <body className="min-h-dvh">
         <ZontoProvider>
           <CosmeticsProvider>
@@ -38,6 +40,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <AudioUnlock />
           <SettingsEffects />
           <Offline />
+          <NativeShell />
         </ZontoProvider>
       </body>
     </html>

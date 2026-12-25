@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { lockedParts, type Slot } from "@/lib/cosmetics/catalog";
-import { saveIdentity } from "@/lib/client/identity";
-import { randomName } from "@/lib/client/identity";
+import { APP, boardPath, inviteUrl } from "@/lib/client/app";
+import { randomName, saveIdentity, useIdentity } from "@/lib/client/identity";
 import type { Look } from "@/lib/game/look";
 import type { RoomView } from "@/lib/game/types";
 import type { RoomHandle } from "@/lib/client/roomHandle";
@@ -28,6 +28,7 @@ const LEVELS = ["easy", "normal", "hard"] as const;
 
 export function Lobby({ room, view }: { room: Room; view: RoomView }) {
   useMusic("menu");
+  const identity = useIdentity();
   const router = useRouter();
   const [copied, setCopied] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -66,9 +67,12 @@ export function Lobby({ room, view }: { room: Room; view: RoomView }) {
   const canStart = isHost && view.players.length >= 2 && allReady;
 
   async function share() {
-    const url = `${location.origin}/room/${view.code}`;
+    const url = inviteUrl(view.code);
     try {
-      if (navigator.share) await navigator.share({ title: "Join my Blobs game", text: `Join my Blobs game: ${view.code}`, url });
+      if (APP === "handheld") {
+        const { Share } = await import("@capacitor/share");
+        await Share.share({ title: "Join my Blobs game", text: `Join my Blobs game: ${view.code}`, url });
+      } else if (navigator.share) await navigator.share({ title: "Join my Blobs game", text: `Join my Blobs game: ${view.code}`, url });
       else {
         await navigator.clipboard.writeText(url);
         setCopied(true);
@@ -206,7 +210,8 @@ export function Lobby({ room, view }: { room: Room; view: RoomView }) {
         initial={me.name}
         onClose={() => setEditing(false)}
         onSave={async (name) => {
-          saveIdentity({ id: view.you, name });
+          // Keep our own secret id: `view.you` is only its public half, and saving that would lose the seat.
+          if (identity) saveIdentity({ ...identity, name });
           await room.act({ type: "rename", name });
           setEditing(false);
         }}
@@ -217,10 +222,15 @@ export function Lobby({ room, view }: { room: Room; view: RoomView }) {
       {shopSlot !== null && <StoreSheet open look={me.look} onWear={wear} initialSlot={shopSlot} onClose={() => setShopSlot(null)} />}
       <Sheet open={qr} title="Scan to join" onClose={() => setQr(false)}>
         <div className="flex flex-col items-center gap-4 pb-2">
-          {qr && <QRCode value={`${location.origin}/room/${view.code}`} label={`QR code to join game ${view.code}`} className="w-64" />}
+          {qr && <QRCode value={inviteUrl(view.code)} label={`QR code to join game ${view.code}`} className="w-64" />}
           <p className="text-center text-sm text-muted">
             Point a friend&apos;s camera at this, or put the table on a big screen with{" "}
-            <Link href={`/board/${view.code}`} className="font-semibold text-ink underline underline-offset-4">The Board</Link>.
+            {APP === "web" ? (
+              <Link href={boardPath(view.code)} className="font-semibold text-ink underline underline-offset-4">The Board</Link>
+            ) : (
+              <b className="text-ink">the Blobs Board app</b>
+            )}
+            .
           </p>
         </div>
       </Sheet>

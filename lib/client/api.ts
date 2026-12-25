@@ -1,3 +1,4 @@
+import { API_BASE } from "./app";
 import type { Action, RoomView } from "@/lib/game/types";
 
 export class ApiError extends Error {
@@ -12,7 +13,7 @@ export class ApiError extends Error {
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(url, { cache: "no-store", ...init });
+    res = await fetch(API_BASE + url, { cache: "no-store", ...init });
   } catch {
     throw new ApiError("You appear to be offline", 0);
   }

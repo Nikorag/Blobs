@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { boardPath } from "@/lib/client/app";
 import { Logo } from "./Logo";
 
 /** Where The Board "logs in": type the code of the table to put on screen. */
@@ -17,7 +18,7 @@ export function BoardEntry() {
         className="glass anim-pop space-y-4 rounded-3xl p-5"
         onSubmit={(e) => {
           e.preventDefault();
-          if (code.length === 4) router.push(`/board/${code}`);
+          if (code.length === 4) router.push(boardPath(code));
         }}
       >
         <div className="text-center">
