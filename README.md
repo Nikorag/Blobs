@@ -85,7 +85,7 @@ There are two, built from this one codebase and bundled with Capacitor:
 | App | For | What it does | Project |
 | --- | --- | --- | --- |
 | Blobs (`uk.co.nikorag.blobs`) | Phones and tablets | The whole game. CPU games work offline. | `android/`, `.build/android.yml` |
-| Blobs Board (`uk.co.nikorag.blobsboard`) | TVs | Only The Board. Enter a game's code with the remote. Silent, and holds no game of its own. | `tv/` |
+| Blobs Board (`uk.co.nikorag.blobsboard`) | TVs | Only The Board. Enter a game's code with the remote. Holds no game of its own. | `tv/` |
 
 Both use the API at blobs.nikorag.co.uk, so API changes must stay compatible with released apps. `next.config.ts` lets the apps' origin (`https://localhost`) call it.
 

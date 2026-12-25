@@ -4,19 +4,23 @@ import Link from "next/link";
 import { useLayoutEffect, useSyncExternalStore } from "react";
 import { APP, BOARD_HOME, inviteUrl } from "@/lib/client/app";
 import { SUIT_INFO } from "@/lib/game/cards";
+import { useBoardPlayback } from "@/lib/client/useBoardPlayback";
+import { useBoardSounds } from "@/lib/client/useBoardSounds";
 import { useRoom } from "@/lib/client/useRoom";
 import type { PlayedCard, PublicPlayer, RoomView } from "@/lib/game/types";
 import { Avatar } from "./Avatar";
+import { BoardResults } from "./BoardResults";
 import { Logo } from "./Logo";
 import { EmoteBubble } from "./Emote";
 import { cardStyleOf, cardTilt, PlayingCard } from "./PlayingCard";
 import { QRCode } from "./QRCode";
 import { TableRoom } from "./TableRoom";
-import { Scoreboard } from "./ScoresSheet";
 
 /** The Board: a read-only, TV-friendly view of a table. It never sends actions. */
 export function Board({ code }: { code: string }) {
-  const { view, status } = useRoom(code, null, true);
+  const { view: latest, status } = useRoom(code, null, true);
+  const view = useBoardPlayback(latest);
+  useBoardSounds(view);
   const joinUrl = useInviteUrl(code);
   // Everything here is sized for a 1920 x 1080 screen, then scaled to whatever this one is.
   useLayoutEffect(() => {
@@ -40,7 +44,7 @@ export function Board({ code }: { code: string }) {
   if (!view) {
     return (
       <Centered>
-        <p className="animate-pulse text-xl text-muted">{status === "offline" ? "Can't reach the server… retrying" : "Finding the table…"}</p>
+        <p className="text-4xl text-muted">{status === "offline" ? "Can't reach the server… retrying" : "Finding the table…"}</p>
       </Centered>
     );
   }
@@ -56,7 +60,7 @@ export function Board({ code }: { code: string }) {
         <BoardGame view={view} />
       )}
       {status === "offline" && (
-        <div className="fixed inset-x-0 bottom-0 bg-bad py-1 text-center text-sm font-bold text-black">Connection lost — retrying…</div>
+        <div className="fixed inset-x-0 bottom-0 bg-bad py-1 text-center text-3xl font-bold text-black">Connection lost — retrying…</div>
       )}
     </main>
     </TableRoom>
@@ -86,7 +90,7 @@ function BoardLobby({ view, joinUrl }: { view: RoomView; joinUrl: string }) {
     <>
       <header className="flex items-center justify-between">
         <span className="origin-left scale-[2] pr-20"><Logo compact /></span>
-        <span className="text-lg font-bold uppercase tracking-widest text-muted">The Board</span>
+        <span className="text-3xl font-bold uppercase tracking-widest text-muted">The Board</span>
       </header>
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-8 md:grid-cols-2">
         <section className="glass anim-pop flex flex-col items-center justify-center gap-5 rounded-[2rem] p-8">
@@ -97,8 +101,8 @@ function BoardLobby({ view, joinUrl }: { view: RoomView; joinUrl: string }) {
         </section>
         <section className="flex min-h-0 flex-col">
           <div className="mb-3 flex items-baseline justify-between px-1">
-            <h2 className="text-xl font-bold uppercase tracking-wider text-muted">Players</h2>
-            <span className="text-xl text-muted">{view.players.length}/8</span>
+            <h2 className="text-3xl font-bold uppercase tracking-wider text-muted">Players</h2>
+            <span className="text-3xl text-muted">{view.players.length}/8</span>
           </div>
           <ul className="grid flex-1 content-start gap-3 overflow-hidden">
             {view.players.map((p) => (
@@ -106,9 +110,9 @@ function BoardLobby({ view, joinUrl }: { view: RoomView; joinUrl: string }) {
                 <Avatar look={p.look} size="lg" />
                 <span className="min-w-0 flex-1 truncate text-4xl font-extrabold">{p.name}</span>
                 {p.isHost ? (
-                  <span className="text-lg font-bold text-accent">Host</span>
+                  <span className="text-3xl font-bold text-accent">Host</span>
                 ) : (
-                  <span className={`rounded-full px-4 py-1.5 text-lg font-bold ${p.ready ? "bg-good/20 text-good" : "bg-white/8 text-muted"}`}>
+                  <span className={`rounded-full px-5 py-1 text-3xl font-bold ${p.ready ? "bg-good/20 text-good" : "bg-white/8 text-muted"}`}>
                     {p.ready ? "Ready" : "Not ready"}
                   </span>
                 )}
@@ -130,10 +134,24 @@ function BoardGame({ view }: { view: RoomView }) {
   const trump = view.trump;
 
   let status: string;
-  if (view.phase === "Recap") status = "Round complete";
-  else if (view.phase === "Call") status = `${nameOf(view.turnId)} is calling…`;
+  if (view.phase === "Call") status = `${nameOf(view.turnId)} is calling…`;
   else if (showingLast) status = `${nameOf(winnerId)} won the trick`;
   else status = view.trick.length === 0 ? `${nameOf(view.turnId)} leads` : `Waiting for ${nameOf(view.turnId)}…`;
+
+  if (view.phase === "Recap") {
+    return (
+      <>
+        <header className="flex items-center gap-6">
+          <span className="origin-left scale-[2] pr-20"><Logo compact /></span>
+          <h1 className="flex-1 text-6xl font-bold">Round {view.roundNumber} results</h1>
+          <p className="text-4xl font-semibold text-muted">
+            {view.roundNumber === view.totalRounds ? "Final scores next" : `${view.totalRounds - view.roundNumber} to go`}
+          </p>
+        </header>
+        <BoardResults view={view} />
+      </>
+    );
+  }
 
   return (
     <>
@@ -149,7 +167,7 @@ function BoardGame({ view }: { view: RoomView }) {
         </div>
         {trump && (
           <div className="glass flex items-center gap-3 rounded-2xl py-2 pl-4 pr-2" aria-label={`Trumps are ${SUIT_INFO[trump.suit].name}`}>
-            <span className="text-lg font-bold uppercase tracking-widest text-muted">Trump</span>
+            <span className="text-3xl font-bold uppercase tracking-widest text-muted">Trump</span>
             <PlayingCard card={trump} size="lg" styleId={cardStyleOf(view, view.dealerId, "classic")} />
           </div>
         )}
@@ -166,11 +184,6 @@ function BoardGame({ view }: { view: RoomView }) {
           <p aria-live="polite" className="absolute inset-x-0 top-6 text-center text-5xl font-bold">
             {status}
           </p>
-          {view.phase === "Recap" ? (
-            <div className="w-full max-w-3xl pt-12">
-              <Scoreboard view={view} />
-            </div>
-          ) : (
             <div className="flex w-full flex-wrap items-center justify-center gap-x-7 gap-y-6 pt-20">
               {tableCards.length === 0 && (
                 <p className="text-4xl text-white/85">{view.phase === "Call" ? "Calls are made in turn" : "The table is empty"}</p>
@@ -197,7 +210,6 @@ function BoardGame({ view }: { view: RoomView }) {
                 );
               })}
             </div>
-          )}
         </section>
       </div>
     </>
@@ -209,13 +221,12 @@ function BoardPlayer({ player, serverNow, turn, dealer, phase }: { player: Publi
   let tally = "—";
   let cls = "bg-white/10 text-white/60";
   if (player.call !== null) {
-    tally = playing || phase === "Recap" ? `${player.tricks}/${player.call}` : `${player.call}`;
+    tally = playing ? `${player.tricks}/${player.call}` : `${player.call}`;
     cls = !playing || player.tricks < player.call ? "bg-accent/20 text-accent" : player.tricks === player.call ? "bg-good/20 text-good" : "bg-bad/20 text-bad";
   }
   return (
     <li
-      className={`glass flex min-h-0 flex-1 items-center gap-4 rounded-2xl px-4 ${turn ? "anim-ring" : ""}`}
-      style={turn ? { borderColor: "var(--accent)" } : undefined}
+      className={`glass flex min-h-0 flex-1 items-center gap-4 rounded-2xl px-4 ${turn ? "!border-4 !border-accent !bg-none !bg-[#4a4a86]" : ""}`}
     >
       <div className="relative">
         <Avatar look={player.look} size="lg" />
@@ -224,9 +235,9 @@ function BoardPlayer({ player, serverNow, turn, dealer, phase }: { player: Publi
       <div className="min-w-0 flex-1">
         <p className="truncate text-4xl font-extrabold">
           {player.name}
-          {dealer && <span className="ml-2 rounded-full bg-white px-2 py-0.5 align-middle text-sm font-black text-black">D</span>}
+          {dealer && <span className="ml-2 rounded-full bg-white px-2 py-0.5 align-middle text-2xl font-black text-black">D</span>}
         </p>
-        <p className="text-2xl font-semibold text-muted">{player.total} pts · {player.handCount} {player.handCount === 1 ? "card" : "cards"}</p>
+        <p className="text-3xl font-semibold text-muted">{player.total} pts · {player.handCount} {player.handCount === 1 ? "card" : "cards"}</p>
       </div>
       <span className={`rounded-full px-5 py-1 text-5xl font-black tabular-nums ${cls}`}>{tally}</span>
     </li>
@@ -234,35 +245,21 @@ function BoardPlayer({ player, serverNow, turn, dealer, phase }: { player: Publi
 }
 
 function BoardEnd({ view }: { view: RoomView }) {
-  const ranked = view.players.map((p, i) => ({ p, i })).sort((a, b) => b.p.total - a.p.total);
-  const best = ranked[0]?.p.total ?? 0;
-  const winners = ranked.filter((r) => r.p.total === best);
+  const best = Math.max(...view.players.map((p) => p.total));
+  const winners = view.players.filter((p) => p.total === best);
   return (
-    <div className="grid min-h-0 flex-1 grid-cols-1 gap-8 md:grid-cols-2">
-      <section className="anim-pop flex flex-col items-center justify-center text-center">
-        <>
-          {/* eslint-disable-next-line @next/next/no-img-element -- static sprite */}
-          <img src="/art/trophy.webp" alt="" className="size-40" />
-        </>
-        <p className="mt-4 text-xl font-bold uppercase tracking-widest text-muted">{winners.length > 1 ? "It's a tie" : "Winner"}</p>
-        <h1 className="mt-2 text-7xl font-black text-accent">{winners.map((w) => w.p.name).join(" & ")}</h1>
-        <p className="mt-2 text-2xl text-muted">with {best} points</p>
-      </section>
-      <section className="flex min-h-0 flex-col gap-3 overflow-hidden">
-        <ol className="space-y-2">
-          {ranked.map(({ p }, pos) => (
-            <li key={p.id} className="glass flex items-center gap-4 rounded-2xl p-3">
-              <span className="w-8 text-center text-2xl font-black text-muted">{pos + 1}</span>
-              <Avatar look={p.look} />
-              <span className="min-w-0 flex-1 truncate text-2xl font-bold">{p.name}</span>
-              <span className="text-3xl font-black tabular-nums">{p.total}</span>
-            </li>
-          ))}
-        </ol>
-        <div className="glass min-h-0 flex-1 overflow-auto rounded-2xl p-4">
-          <Scoreboard view={view} />
+    <>
+      <header className="anim-pop flex items-center gap-8">
+        {/* eslint-disable-next-line @next/next/no-img-element -- static sprite */}
+        <img src="/art/trophy.webp" alt="" className="size-32" />
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-7xl font-bold leading-tight text-accent">{winners.map((w) => w.name).join(" & ")}</h1>
+          <p className="text-4xl font-semibold text-muted">
+            {winners.length > 1 ? "It's a tie" : "Wins the game"} with {best} {best === 1 ? "point" : "points"}
+          </p>
         </div>
-      </section>
-    </div>
+      </header>
+      <BoardResults view={view} />
+    </>
   );
 }

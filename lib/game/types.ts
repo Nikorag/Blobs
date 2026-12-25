@@ -76,6 +76,8 @@ export interface Room {
   emotes?: Record<string, { emote: EmoteId; at: number }>;
   /** What the computer players remember of the round (public information only). Never sent to clients. */
   botMemory?: RoundMemory;
+  /** Tricks finished this round, in order. Missing on rooms created before this existed. */
+  played?: LastTrick[];
 }
 
 export interface PublicPlayer {
@@ -117,6 +119,8 @@ export interface RoomView {
   turnDeadline: number | null;
   trick: PlayedCard[];
   lastTrick: LastTrick | null;
+  /** The Board only: every trick finished this round, so it can show any it was too slow to see happen. */
+  played?: LastTrick[];
   /** The one call the dealer is not allowed to make (or null). */
   forbiddenCall: number | null;
   history: RoundResult[];

@@ -28,7 +28,7 @@ Blobs Board only displays a game. You need at least one phone or tablet, and an 
 | Asset | Spec | File | Status |
 |---|---|---|---|
 | App icon | 1280×720 PNG opaque | assets/firetv-icon-1280x720.png | generated |
-| Screenshots | 3–10 × 1920×1080 | assets/firetv-screenshot-1.png to -4.png | captured |
+| Screenshots | 3–10 × 1920×1080 | assets/firetv-screenshot-1.png to -5.png | captured |
 | Background image | 1920×1080, subject right, no logo | assets/firetv-background-1920x1080.png | generated |
 
 ## Tablet assets

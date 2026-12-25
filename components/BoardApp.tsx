@@ -2,6 +2,8 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { updateSettings, useSettings } from "@/lib/client/settings";
+import { useMusic } from "@/lib/client/useMusic";
 import { boardPath, cleanCode, siteOrigin } from "@/lib/client/app";
 import { Board } from "./Board";
 import { Icon } from "./Icon";
@@ -20,6 +22,8 @@ export function BoardApp() {
 function CodePad() {
   const router = useRouter();
   const [code, setCode] = useState("");
+  const settings = useSettings();
+  useMusic("menu");
 
   function press(letter: string) {
     const next = (code + letter).slice(0, 4);
@@ -58,6 +62,13 @@ function CodePad() {
           <p className="max-w-[40rem] text-4xl leading-snug text-white/85">
             Start a game on your phone with the Blobs app, or at <b className="text-accent">{siteOrigin().replace(/^https?:\/\//, "")}</b>, then enter its code here.
           </p>
+          <div className="flex gap-6">
+            {(["music", "sound"] as const).map((k) => (
+              <button key={k} aria-pressed={settings[k]} onClick={() => updateSettings({ [k]: !settings[k] })} className="btn btn-ghost !min-h-20 !rounded-3xl !px-8 !text-3xl">
+                {k === "music" ? "Music" : "Sounds"}: <b className={settings[k] ? "text-good" : "text-bad"}>{settings[k] ? "on" : "off"}</b>
+              </button>
+            ))}
+          </div>
         </section>
         <section className="glass flex flex-col items-center gap-8 rounded-[3rem] p-10" aria-label="Game code">
           <div className="flex gap-5" role="status" aria-label={code ? `Code so far: ${[...code].join(" ")}` : "No letters yet"}>
