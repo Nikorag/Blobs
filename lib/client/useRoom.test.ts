@@ -26,7 +26,7 @@ describe("pollDelay", () => {
     expect(pollDelay(toView(lobby, "a", 0), false, false)).toBe(1200);
     const room = game();
     const other = room.players.find((p, i) => i !== room.turnIdx && i !== (room.turnIdx + 1) % 4)!.id;
-    expect(pollDelay(toView(room, other, 0), false, true)).toBe(1200);
+    expect(pollDelay(toView(room, other, 0), false, true)).toBe(500);
     expect(pollDelay(toView(room, other, 0), true, false)).toBe(5000);
     room.phase = "End";
     expect(pollDelay(toView(room, other, 0), false, false)).toBe(5000);

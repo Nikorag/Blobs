@@ -12,7 +12,6 @@ import { normaliseCode, store } from "@/lib/server/store";
  */
 export async function GET(request: Request, ctx: RouteContext<"/api/rooms/[code]">) {
   try {
-    if (await missesExhausted(request)) return tooMany();
     const { code } = await ctx.params;
     const url = new URL(request.url);
     const board = url.searchParams.get("board") === "1";
@@ -23,7 +22,10 @@ export async function GET(request: Request, ctx: RouteContext<"/api/rooms/[code]
     const headers = { "Cache-Control": "no-store" };
     // Most polls find nothing new. Answer those from the tiny version key without downloading the
     // room. It only says "nothing changed since the version you already hold", so it leaks nothing.
-    if (seen >= 0 && (await store.version(roomCode)) === seen) {
+    // Asked for together: this is the path everyone waits on, and the store can be far away.
+    const [blocked, version] = await Promise.all([missesExhausted(request), seen >= 0 ? store.version(roomCode) : null]);
+    if (blocked) return tooMany();
+    if (seen >= 0 && version === seen) {
       return Response.json({ unchanged: true, now: Date.now() }, { headers });
     }
 

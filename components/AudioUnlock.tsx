@@ -7,9 +7,9 @@ import { play, unlockAudio } from "@/lib/client/audio";
 /** Starts audio on the first gesture and gives every button a click. Renders nothing. */
 export function AudioUnlock() {
   useEffect(() => {
-    // The big-screen app is silent and ships no audio: the phones make the noise.
-    if (APP === "board") return;
     const unlock = () => unlockAudio();
+    // A TV may never get a key press, and the app is allowed to start by itself.
+    if (APP === "board") unlock();
     const click = (e: MouseEvent) => {
       unlockAudio();
       if (e.target instanceof Element && e.target.closest(".btn:not(:disabled), .icon-btn:not(:disabled)")) play("tap");

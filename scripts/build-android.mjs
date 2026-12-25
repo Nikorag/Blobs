@@ -66,7 +66,7 @@ try {
 }
 
 // The app is already on the device, so it needs neither the offline worker nor the web icons.
-for (const extra of ["sw.js", "icons", ...(app === "board" ? ["audio", "art/home.webp", "art/gift.webp"] : [])]) {
+for (const extra of ["sw.js", "icons", ...(app === "board" ? ["art/home.webp", "art/gift.webp"] : [])]) {
   rmSync(at("out", extra), { recursive: true, force: true });
 }
 if (app === "board") {

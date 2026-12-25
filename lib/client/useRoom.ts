@@ -12,6 +12,8 @@ const POLL_HIDDEN_MS = 5000;
 const POLL_WAITING_MS = 3000;
 /** You are next after whoever is playing now: a bit quicker so your turn arrives promptly. */
 const POLL_UP_NEXT_MS = 1800;
+/** The Board mid-game. It is what everyone is watching, and most of these polls are tiny. */
+const POLL_BOARD_MS = 500;
 /** The game is over. Still watch (the host can start a new one) but gently. */
 const POLL_ENDED_MS = 5000;
 
@@ -20,7 +22,7 @@ export function pollDelay(view: RoomView | null, hidden: boolean, board: boolean
   if (hidden) return POLL_HIDDEN_MS;
   if (!view) return POLL_VISIBLE_MS;
   if (view.phase === "End") return POLL_ENDED_MS;
-  if (board) return POLL_VISIBLE_MS; // the Board is a shared screen: keep it lively
+  if (board) return view.phase === "Lobby" ? POLL_VISIBLE_MS : POLL_BOARD_MS;
   if (view.phase !== "Call" && view.phase !== "Play") return POLL_VISIBLE_MS;
   if (view.turnId === view.you) return POLL_VISIBLE_MS;
   // The player due to go after the current one polls a bit faster so their turn arrives promptly.

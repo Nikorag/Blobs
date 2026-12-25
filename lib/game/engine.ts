@@ -100,6 +100,7 @@ function startRound(room: Room, ctx: Ctx): void {
   room.tricks = Object.fromEntries(room.players.map((p) => [p.id, 0]));
   room.trick = [];
   room.lastTrick = null;
+  room.played = [];
   room.recapAt = null;
   room.recapReady = [];
   room.moveAt = ctx.now;
@@ -263,6 +264,7 @@ export function applyAction(room: Room, playerId: string, action: Action, ctx: C
       const winning = room.trick[trickWinnerIndex(room.trick, room.trump!)];
       room.tricks[winning.playerId] += 1;
       room.lastTrick = { cards: room.trick, winnerId: winning.playerId };
+      room.played?.push(room.lastTrick);
       room.trick = [];
       room.turnIdx = indexOfPlayer(room, winning.playerId);
       if (room.players.every((p) => p.hand.length === 0)) finishRound(room, ctx);
@@ -347,6 +349,7 @@ export function toView(room: Room, playerId: string, now: number): RoomView {
     turnDeadline: timed ? (room.moveAt ?? now) + TURN_TIMEOUT_MS : null,
     trick: room.trick,
     lastTrick: room.lastTrick,
+    ...(playerId === "" && { played: room.played }),
     forbiddenCall: forbiddenCallFor(room, playerId),
     history: room.history,
     recapAt: room.recapAt,
