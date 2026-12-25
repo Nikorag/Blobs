@@ -29,14 +29,14 @@ Blobs Board only displays a game. You need at least one phone or tablet, and an 
 |---|---|---|---|
 | App icon | 1280×720 PNG opaque | assets/firetv-icon-1280x720.png | generated |
 | Screenshots | 3–10 × 1920×1080 | assets/firetv-screenshot-1.png to -4.png | captured |
-| Background image | 1920×1080, subject right, no logo | – | needs-human |
-| Featured content logo | size per Console | – | needs-human |
-| Featured content background | size per Console | – | needs-human |
+| Background image | 1920×1080, subject right, no logo | assets/firetv-background-1920x1080.png | generated |
 
 ## Tablet assets
 | Asset | Spec | File | Status |
 |---|---|---|---|
-| All tablet images | – | – | n/a: phones and tablets get the Blobs app |
+| Large icon | 512×512 PNG, transparent | assets/icon-large-512.png | generated (for the Amazon website) |
+| Small icon | 114×114 PNG, transparent | assets/icon-small-114.png | generated (for the Amazon website) |
+| Screenshots, promotional image | – | – | n/a: phones and tablets get the Blobs app |
 
 ## Release notes (DRAFT)
 First release of Blobs Board for Fire TV.  (also saved as release-notes.txt)
