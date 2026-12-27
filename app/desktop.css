@@ -22,6 +22,11 @@ html[data-desktop][data-input="pad"] :focus {
     0 0 0 0.3rem #0a0e2a,
     0 0 2.2rem 0.9rem rgb(255 200 61 / 0.75);
 }
+/* A dialog scrolls, which would cut the glow off square. The ring is enough there. */
+html[data-desktop] [role="dialog"] :focus-visible,
+html[data-desktop][data-input="pad"] [role="dialog"] :focus {
+  box-shadow: 0 0 0 0.3rem #0a0e2a;
+}
 html[data-desktop][data-input="pad"] {
   cursor: none;
 }
