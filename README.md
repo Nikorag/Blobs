@@ -12,6 +12,12 @@ Everyone says up front how many tricks they'll win. Then you play it out: follow
 - You must follow suit if you can. The trick winner leads the next one.
 - Your device remembers who you are, so refreshing or reopening the link drops you back at the table.
 
+## On a desktop or TV browser
+
+A big screen is The Board and nothing else: whatever address it opens, it shows the shared table, and people play from their phones. Create a table on it (or put up one a phone created with **Show a table by code**), scan the QR code to join, then start, end and replay games from the board. All of it works with a controller, a mouse or the arrow keys. Xbox prompts show by default and PlayStation ones when that's the controller in use.
+
+What counts as a desktop is decided in one place, `isDesktop()` in `lib/padkit/padkit.ts`, from the kind of device and never from a connected controller. Phones, tablets and the Android apps get exactly the pages they always had. The screens are in `components/desktop/` and their styles in `app/desktop.css`, every rule under `html[data-desktop]`.
+
 ## Playing against the computer
 
 **Play vs CPU** on the home screen deals you in against three computer players, each set to Easy, Normal or Hard. The game runs entirely in your browser (no server or Redis involved), saves after every move, and can be resumed from the home screen.
