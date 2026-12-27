@@ -470,7 +470,7 @@ export function pickNext(from: Box, boxes: readonly Box[], dir: PadDirection): n
     const [mainStart, mainSize, crossStart, crossSize] = vertical
       ? [b.top, b.height, b.left, b.width]
       : [b.left, b.width, b.top, b.height];
-    return { main: mainStart + mainSize / 2, crossStart, crossEnd: crossStart + crossSize, cross: crossStart + crossSize / 2 };
+    return { main: mainStart + mainSize / 2, mainStart, mainEnd: mainStart + mainSize, crossStart, crossEnd: crossStart + crossSize, cross: crossStart + crossSize / 2 };
   };
   const f = span(from);
   let best = -1;
@@ -482,7 +482,9 @@ export function pickNext(from: Box, boxes: readonly Box[], dir: PadDirection): n
     const gap = Math.max(0, b.crossStart - f.crossEnd, f.crossStart - b.crossEnd);
     const offCentre = Math.abs(b.cross - f.cross);
     if (gap > ahead * 3) return;
-    const score = ahead + gap * 3 + offCentre * 0.15;
+    // A wide button above or below is not "to the right", however near its middle is. Only go there if nothing else is.
+    const beside = gap > 0 && b.mainStart < f.mainEnd && b.mainEnd > f.mainStart;
+    const score = ahead + gap * 3 + offCentre * 0.15 + (beside ? 1e4 : 0);
     if (score < bestScore) {
       bestScore = score;
       best = i;

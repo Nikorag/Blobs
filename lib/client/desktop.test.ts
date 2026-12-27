@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { type DesktopEnv, isDesktopEnv } from "@/lib/padkit/padkit";
+import { type DesktopEnv, isDesktopEnv, pickNext } from "@/lib/padkit/padkit";
 import { boardTables, forgetTable, parseTables, rememberTable, tableFor } from "./boardTables";
 import { desktopRoute } from "./desktopRoute";
 import { GATE_SCRIPT } from "./gateScript";
@@ -84,5 +84,23 @@ describe("the tables a board remembers", () => {
     expect(tableFor("EFGH")).toBeNull();
     expect(tableFor("ABCD")).toEqual(T);
     vi.unstubAllGlobals();
+  });
+});
+
+// The board menu: a wide button, two rows of two, then another wide one.
+describe("moving round the board menu", () => {
+  const box = (left: number, top: number, width: number) => ({ left, top, width, height: 80 });
+  const MENU = { back: box(597, 334, 726), settings: box(597, 443, 353), rules: box(970, 443, 353), fresh: box(597, 543, 353), end: box(970, 543, 353), leave: box(597, 642, 726) };
+  const names = Object.keys(MENU) as (keyof typeof MENU)[];
+  it.each([
+    ["settings", "right", "rules"],
+    ["fresh", "right", "end"],
+    ["end", "left", "fresh"],
+    ["back", "down", "settings"],
+    ["fresh", "down", "leave"],
+    ["end", "down", "leave"],
+    ["leave", "up", "fresh"],
+  ] as const)("from %s, %s goes to %s", (from, dir, to) => {
+    expect(names[pickNext(MENU[from], Object.values(MENU), dir)]).toBe(to);
   });
 });
