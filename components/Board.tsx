@@ -126,7 +126,7 @@ function BoardLobby({ view, joinUrl }: { view: RoomView; joinUrl: string }) {
   );
 }
 
-function BoardGame({ view }: { view: RoomView }) {
+export function BoardGame({ view }: { view: RoomView }) {
   const nameOf = (id: string | null) => view.players.find((p) => p.id === id)?.name ?? "Someone";
   const showingLast = view.trick.length === 0 && view.lastTrick;
   const tableCards: PlayedCard[] = showingLast ? view.lastTrick!.cards : view.trick;
@@ -244,7 +244,7 @@ function BoardPlayer({ player, serverNow, turn, dealer, phase }: { player: Publi
   );
 }
 
-function BoardEnd({ view }: { view: RoomView }) {
+export function BoardEnd({ view }: { view: RoomView }) {
   const best = Math.max(...view.players.map((p) => p.total));
   const winners = view.players.filter((p) => p.total === best);
   return (

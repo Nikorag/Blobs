@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { setSplash } from "@/lib/client/splash";
 import { SplashCanvas } from "./SplashCanvas";
 
 const KEY = "zonto:studio-splash-at";
@@ -50,6 +51,11 @@ export function StudioSplash({ children }: { children: React.ReactNode }) {
     if (phase !== "fade") return;
     const t = setTimeout(() => setPhase("done"), FADE_MS);
     return () => clearTimeout(t);
+  }, [phase]);
+
+  // The desktop screens let a controller or keyboard skip it. Phones tap, as below.
+  useEffect(() => {
+    setSplash(phase, () => phase === "show" && setPhase("fade"));
   }, [phase]);
 
   return (
