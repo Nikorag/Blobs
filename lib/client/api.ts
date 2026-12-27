@@ -35,6 +35,10 @@ const post = (url: string, secret: string, body: unknown) =>
 export const createRoom = (playerId: string, name: string) =>
   post("/api/rooms", playerId, { name }) as Promise<{ code: string }>;
 
+/** Create a table that The Board runs. `secret` proves later actions come from the same board. */
+export const createBoardRoom = (secret: string) =>
+  post("/api/rooms", secret, { board: true }) as Promise<{ code: string; hostId: string }>;
+
 export const joinRoom = (code: string, playerId: string, name: string) =>
   post(`/api/rooms/${code}/join`, playerId, { name }) as Promise<{ code: string }>;
 

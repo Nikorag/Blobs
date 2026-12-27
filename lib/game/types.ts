@@ -48,6 +48,8 @@ export interface Room {
   version: number;
   createdAt: number;
   hostId: string;
+  /** The Board created this table and runs it: `hostId` is the board's id, and it has no seat. */
+  boardHost?: true;
   phase: Phase;
   /** Seating order. Fixed for the whole game. */
   players: Player[];
