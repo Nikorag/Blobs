@@ -7,12 +7,15 @@ import { getSettings, onSettingsChange } from "./settings";
  */
 export type Sfx =
   | "tap" | "swish" | "cardPlay" | "reveal" | "yourTurn" | "trickWin" | "trickLost"
-  | "blob" | "spotOn" | "gameWin" | "gameLose" | "coin" | "unlock";
+  | "blob" | "spotOn" | "gameWin" | "gameLose" | "coin" | "unlock"
+  // Only The Board plays these; scripts/make-board-sounds.mjs makes the files.
+  | "boardTrick" | "boardRound";
 
 /** Playback level of each file. The files themselves are all levelled to the same peak. */
 const LEVELS: Record<Sfx, number> = {
   tap: 0.35, swish: 0.25, cardPlay: 0.75, reveal: 0.5, yourTurn: 0.45, trickWin: 0.6, trickLost: 0.3,
   blob: 0.6, spotOn: 0.6, gameWin: 0.8, gameLose: 0.6, coin: 0.4, unlock: 0.55,
+  boardTrick: 0.5, boardRound: 0.6,
 };
 
 interface Note {
@@ -62,6 +65,18 @@ export const RECIPES: Record<Sfx, Note[]> = {
   blob: [
     { at: 0, freq: 330, to: 110, dur: 0.35, type: "sawtooth", gain: 0.14 },
     { at: 0.12, freq: 247, to: 82, dur: 0.35, type: "square", gain: 0.08 },
+  ],
+  boardTrick: [
+    { at: 0, freq: 698, dur: 0.2, type: "triangle", gain: 0.18 },
+    { at: 0.09, freq: 932, dur: 0.24, type: "triangle", gain: 0.18 },
+    { at: 0.18, freq: 1175, dur: 0.45, type: "triangle", gain: 0.2 },
+  ],
+  boardRound: [
+    { at: 0, freq: 466, dur: 0.16, type: "triangle", gain: 0.18 },
+    { at: 0.11, freq: 587, dur: 0.16, type: "triangle", gain: 0.18 },
+    { at: 0.22, freq: 698, dur: 0.2, type: "triangle", gain: 0.18 },
+    { at: 0.42, freq: 587, dur: 0.7, type: "triangle", gain: 0.12 },
+    { at: 0.42, freq: 932, dur: 0.75, type: "triangle", gain: 0.2 },
   ],
   spotOn: [
     { at: 0, freq: 659, dur: 0.09, type: "triangle", gain: 0.2 },
