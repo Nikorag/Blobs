@@ -52,6 +52,17 @@ export function createRoom(code: string, hostId: string, hostName: string, now: 
   };
 }
 
+/** A table created by The Board, which runs it without a seat. Players join it from their phones. */
+export function createBoardRoom(code: string, boardId: string, now: number): Room {
+  return { ...createRoom(code, boardId, "", now), players: [], boardHost: true };
+}
+
+/** All that a board running a table may do. It has no hand, so it can never call or play. */
+export const BOARD_ACTIONS: readonly string[] = ["addBot", "kick", "start", "reset", "leave"];
+
+/** Is this the board that created the table, and still runs it? */
+export const isBoardHost = (room: Room, id: string): boolean => room.boardHost === true && room.hostId === id;
+
 export function cleanName(name: string): string {
   const trimmed = (name ?? "").replace(/\s+/g, " ").trim().slice(0, 16);
   return trimmed || "Player";
@@ -133,10 +144,18 @@ function nextRound(room: Room, ctx: Ctx): void {
   startRound(room, ctx);
 }
 
+/** The Board hands the table over, so the phones aren't left waiting for a host who has gone. */
+function boardLeaves(room: Room): void {
+  delete room.boardHost;
+  const nextHost = room.players.find((p) => !p.bot);
+  if (nextHost) room.hostId = nextHost.id;
+  else room.players = [];
+}
+
 /** Apply an action to the room in place. Throws GameError if it is not allowed. */
 export function applyAction(room: Room, playerId: string, action: Action, ctx: Ctx): void {
   const me = indexOfPlayer(room, playerId);
-  if (me === -1) fail("You are not in this room");
+  if (me === -1 && !(isBoardHost(room, playerId) && BOARD_ACTIONS.includes(action.type))) fail("You are not in this room");
   const isHost = room.hostId === playerId;
 
   switch (action.type) {
@@ -170,10 +189,13 @@ export function applyAction(room: Room, playerId: string, action: Action, ctx: C
     }
 
     case "leave": {
+      if (me === -1) return boardLeaves(room);
       if (room.phase !== "Lobby") fail("You can't leave a game in progress");
       room.players.splice(me, 1);
       // Computer players can't host, and a table of only computers has nobody left to run it.
       const nextHost = room.players.find((p) => !p.bot);
+      // Unless The Board runs it, in which case it is waiting for someone else to join.
+      if (room.boardHost) return;
       if (!nextHost) room.players = [];
       else if (room.hostId === playerId) room.hostId = nextHost.id;
       return;
@@ -211,6 +233,7 @@ export function applyAction(room: Room, playerId: string, action: Action, ctx: C
       if (!isHost) fail("Only the host can start the game");
       if (room.phase !== "Lobby") fail("The game has already started");
       if (room.players.length < MIN_PLAYERS) fail("You need at least two players");
+      if (room.boardHost && room.players.every((p) => p.bot)) fail("At least one player has to join from a phone");
       if (room.players.some((p) => p.id !== room.hostId && !p.ready)) fail("Everyone must be ready");
       room.history = [];
       room.startingCards = startingCardsFor(room.players.length);
@@ -286,7 +309,8 @@ export function applyAction(room: Room, playerId: string, action: Action, ctx: C
       room.phase = "Lobby";
       room.players.forEach((p) => {
         p.hand = [];
-        p.ready = false;
+        // Computer players can't press ready. (A phone host has to remove and re-add them.)
+        p.ready = !!room.boardHost && !!p.bot;
       });
       room.trump = null;
       room.calls = {};

@@ -1,4 +1,4 @@
-import { applyAction, GameError, toView } from "@/lib/game/engine";
+import { applyAction, BOARD_ACTIONS, GameError, isBoardHost, toView } from "@/lib/game/engine";
 import type { Action } from "@/lib/game/types";
 import { errorResponse, ForbiddenError, notFound, playerIdFrom, readJson } from "@/lib/server/http";
 import { claimSeat, nudgeTurn, playBotTurn, syncBotMemory } from "@/lib/server/bots";
@@ -15,8 +15,14 @@ export async function POST(request: Request, ctx: RouteContext<"/api/rooms/[code
     if (!action || !ACTION_TYPES.includes(action.type)) throw new GameError("Unknown action");
 
     const now = Date.now();
+    // Set when the caller is the board that runs this table, which gets the spectator view back.
+    let asBoard = false;
     const outcome = await mutateRoom(normaliseCode(code), (room) => {
-      if (!room.players.some((p) => p.id === playerId)) throw new ForbiddenError("You are not in this room");
+      asBoard = false;
+      if (!room.players.some((p) => p.id === playerId)) {
+        if (!isBoardHost(room, playerId) || !BOARD_ACTIONS.includes(action.type)) throw new ForbiddenError("You are not in this room");
+        asBoard = true;
+      }
       if (action.type === "botTurn") return playBotTurn(room, playerId, now);
       if (action.type === "nudge") return nudgeTurn(room, playerId, now);
       if (action.type === "back") return claimSeat(room, playerId);
@@ -25,7 +31,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/rooms/[code
       syncBotMemory(room);
     });
     if (!outcome) return notFound();
-    return Response.json({ view: toView(outcome.room, playerId, now) });
+    return Response.json({ view: toView(outcome.room, asBoard ? "" : playerId, now) });
   } catch (err) {
     return errorResponse(err);
   }

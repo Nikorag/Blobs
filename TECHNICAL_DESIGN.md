@@ -49,6 +49,19 @@ Online rooms live in Redis, reached over HTTPS through [Webdis](https://webd.is)
 
 Point an uptime monitor at `/api/health` in production **as well as** the home page, so "site up but storage broken" pages someone before players notice.
 
+## Tables run from a shared screen
+
+Usually the phone that creates a room takes the first seat and hosts it. A desktop board can host instead, without a seat:
+
+- `POST /api/rooms` with `{"board":true}` (and the usual `x-player-secret`) makes a room with nobody in it, `hostId` set to the hash of the board's secret and `boardHost: true`. The response adds `hostId`, so the board can recognise itself in later views. Each table gets its own secret, kept in that browser (`lib/client/boardTables.ts`).
+- `POST /api/rooms/:code/action` accepts that secret for `addBot`, `kick`, `start`, `reset` and `leave` only (`BOARD_ACTIONS` in `lib/game/engine.ts`); anything else is a 403. The board is answered with the spectator's view, so it never sees a hand.
+- When the board leaves, the first person seated becomes the host and the room carries on as an ordinary one. If nobody is seated, it closes.
+- `boardHost` is missing from every other room, and requests without `board` behave as they always did.
+
+The phones still drive the game (`botTurn`, `nudge`, `advance`), so a board that's switched off or offline never holds up a game in progress. Starting the next one does need the board: if it was closed without **Leave table**, open it again in the same browser to carry on.
+
+`GATE_SCRIPT` (`lib/client/gateScript.ts`) marks desktops before the first paint, so the phone's page is never seen there. `DesktopGate` then swaps in the board for the same address without a redirect, so narrowing the window brings the phone's page back.
+
 ## Polling and capacity
 
 Vercel functions can't hold sockets open, so clients poll `GET /api/rooms/:code?v=<version>`.
