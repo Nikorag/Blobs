@@ -23,7 +23,7 @@ describe("settings", () => {
 
 describe("sound effects", () => {
   it("defines a short recipe for every event", () => {
-    for (const name of ["tap", "cardPlay", "yourTurn", "trickWin", "trickLost", "blob", "spotOn", "gameWin"] as const) {
+    for (const name of ["tap", "cardPlay", "yourTurn", "trickWin", "trickLost", "blob", "spotOn", "gameWin", "boardTrick", "boardRound"] as const) {
       const notes = RECIPES[name];
       expect(notes.length).toBeGreaterThan(0);
       for (const n of notes) expect(n.at + n.dur).toBeLessThan(1.2);

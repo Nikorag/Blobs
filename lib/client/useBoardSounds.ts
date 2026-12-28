@@ -25,8 +25,9 @@ export function useBoardSounds(view: RoomView | null): void {
       if (view.phase === "Recap") {
         const round = view.history[view.history.length - 1];
         const scores = round ? view.players.map((p) => scoreFor(round, p.id)) : [];
-        if (scores.some((s) => s >= 0)) play("spotOn", { delay: 0.2 });
-        if (scores.some((s) => s < 0)) play("blob", { delay: 0.9 });
+        // Celebrate whoever made their call. Almost every round someone also misses, and the "blob"
+        // splat straight after sounded like a cough: each phone still plays its own.
+        play(scores.some((s) => s >= 0) ? "boardRound" : "gameLose", { delay: 0.2 });
         return;
       }
       if (view.phase === "End") {
@@ -43,7 +44,7 @@ export function useBoardSounds(view: RoomView | null): void {
     const calls = (v: RoomView) => v.players.filter((p) => p.call !== null).length;
     if (cards(view) < cards(prev)) {
       play("cardPlay", { rate: 0.92 + Math.random() * 0.16 });
-      if (view.trick.length === 0 && view.lastTrick) play("trickWin", { delay: 0.4 });
+      if (view.trick.length === 0 && view.lastTrick) play("boardTrick", { delay: 0.4 });
     } else if (calls(view) > calls(prev)) play("tap", { volume: 1.5, rate: 0.9 + calls(view) * 0.05 });
   }, [view]);
 }

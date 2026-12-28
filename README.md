@@ -74,7 +74,7 @@ The "next round" timer and trick resolution are modelled as game state rather th
 
 ## Sound
 
-Music and effects are MP3s in `public/audio`, generated with ElevenLabs, played through the Web Audio API (`lib/client/audio.ts`). If a file can't be loaded, a short synthesised version of the effect plays instead. Sound starts after the first tap (browsers require a gesture) and is off while the tab is hidden. Music and effects are muted separately in Settings; the choice is kept in local storage.
+Music and effects are MP3s in `public/audio`, generated with ElevenLabs, played through the Web Audio API (`lib/client/audio.ts`). The Board's own two (`boardTrick`, `boardRound`) are made by `node scripts/make-board-sounds.mjs`. If a file can't be loaded, a short synthesised version of the effect plays instead. Sound starts after the first tap (browsers require a gesture) and is off while the tab is hidden. Music and effects are muted separately in Settings; the choice is kept in local storage.
 
 ## Artwork
 
