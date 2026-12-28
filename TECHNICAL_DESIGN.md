@@ -58,7 +58,7 @@ Usually the phone that creates a room takes the first seat and hosts it. A deskt
 - When the board leaves, the first person seated becomes the host and the room carries on as an ordinary one. If nobody is seated, it closes.
 - `boardHost` is missing from every other room, and requests without `board` behave as they always did.
 
-The phones still drive the game (`botTurn`, `nudge`, `advance`), so a board that's switched off or offline never holds one up.
+The phones still drive the game (`botTurn`, `nudge`, `advance`), so a board that's switched off or offline never holds up a game in progress. Starting the next one does need the board: if it was closed without **Leave table**, open it again in the same browser to carry on.
 
 `GATE_SCRIPT` (`lib/client/gateScript.ts`) marks desktops before the first paint, so the phone's page is never seen there. `DesktopGate` then swaps in the board for the same address without a redirect, so narrowing the window brings the phone's page back.
 
