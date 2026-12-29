@@ -43,6 +43,21 @@ test("every address on a desktop is the board, without a glimpse of the phone ga
   await context.close();
 });
 
+test("the front page can be left with a controller", async ({ browser }) => {
+  const { context, page } = await newDesktop(browser, "xbox");
+  await context.addInitScript(() => Object.assign(window, { exits: 0, ZontoLauncher: { exit: () => (window as unknown as { exits: number }).exits++ } }));
+  await page.goto("/");
+  const exit = page.getByRole("button", { name: "Exit", exact: true });
+  await expect(exit).toBeVisible();
+  const focused = () => exit.evaluate((b) => b === document.activeElement);
+  for (let i = 0; i < 5; i++) await press(page, "down");
+  for (let i = 0; i < 4 && !(await focused()); i++) await press(page, "right");
+  await expect(exit).toBeFocused();
+  await press(page, "a");
+  expect(await page.evaluate(() => (window as unknown as { exits: number }).exits)).toBe(1);
+  await context.close();
+});
+
 test("a controller runs the table while a phone plays at it", async ({ browser }) => {
   const board = await newDesktop(browser, "ps5");
   const phone = await newPlayer(browser, "Annabel");
