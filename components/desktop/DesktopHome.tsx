@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ApiError, pollRoom } from "@/lib/client/api";
 import { boardPath, siteOrigin } from "@/lib/client/app";
 import { type BoardTable, boardTables, forgetTable } from "@/lib/client/boardTables";
+import { exitGame } from "@/lib/client/exitGame";
 import { useMusic } from "@/lib/client/useMusic";
 import { Avatar } from "../Avatar";
 import { Icon } from "../Icon";
@@ -79,7 +80,7 @@ export function DesktopHome() {
               <button onClick={() => setPanel("code")} className="btn btn-ghost !min-h-22 w-full !rounded-[2rem] !text-3xl">
                 <Icon name="tv" className="size-9" /> Show a table by code
               </button>
-              <div className="grid grid-cols-3 gap-5">
+              <div className="grid grid-cols-[1fr_1.25fr_1fr_0.8fr] gap-4">
                 <button onClick={() => setPanel("settings")} className="btn btn-ghost !min-h-20 !rounded-3xl !text-2xl">
                   <Icon name="gear" className="size-8" /> Settings
                 </button>
@@ -89,6 +90,9 @@ export function DesktopHome() {
                 <Link href="/privacy" className="btn btn-ghost !min-h-20 !rounded-3xl !text-2xl">
                   <Icon name="lock" className="size-8" /> Privacy
                 </Link>
+                <button onClick={exitGame} className="btn btn-ghost !min-h-20 !rounded-3xl !text-2xl">
+                  <Icon name="exit" className="size-8" /> Exit
+                </button>
               </div>
               {error && <p role="alert" className="rounded-2xl bg-[#3a1233] px-6 py-3 text-center text-2xl font-semibold text-[#ffb3bc]">{error}</p>}
             </nav>
