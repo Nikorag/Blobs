@@ -5,7 +5,7 @@ import { vibrate } from "@/lib/client/identity";
 import { useSettings } from "@/lib/client/settings";
 import { cardName, sameCard } from "@/lib/game/cards";
 import type { Card } from "@/lib/game/types";
-import { PlayingCard } from "./PlayingCard";
+import { CardBack, PlayingCard } from "./PlayingCard";
 
 /** How far up a card has to be dragged for letting go to play it. */
 const FLICK_PX = 64;
@@ -13,6 +13,8 @@ const TAP_SLOP_PX = 8;
 
 interface Props {
   cards: Card[];
+  /** Cards you hold but may not look at yet (calling blind). */
+  faceDown?: number;
   playable: Card[];
   selected: Card | null;
   hinted: Card | null;
@@ -27,7 +29,7 @@ interface Props {
   onFlick: (card: Card) => void;
 }
 
-export function Hand({ cards, playable, selected, hinted, refused, dealKey, myTurn, disabled, onTap, onFlick }: Props) {
+export function Hand({ cards, faceDown = 0, playable, selected, hinted, refused, dealKey, myTurn, disabled, onTap, onFlick }: Props) {
   const n = cards.length;
   const large = useSettings().largeCards;
   const width = large ? "5.5rem" : "4.75rem";
@@ -38,6 +40,11 @@ export function Hand({ cards, playable, selected, hinted, refused, dealKey, myTu
 
   return (
     <div className={`flex items-end justify-center px-6 pb-3 pt-6 ${large ? "min-h-[11.25rem]" : "min-h-[10rem]"}`} style={{ containerType: "inline-size" }} aria-label="Your hand">
+      {Array.from({ length: faceDown }, (_, i) => (
+        <div key={`${dealKey}:down${i}`} role="img" aria-label="Your card, face down" className="anim-deal">
+          <CardBack size={large ? "xl" : "lg"} className="shadow-lg" />
+        </div>
+      ))}
       {cards.map((card, i) => {
         const isPlayable = playable.some((c) => sameCard(c, card));
         const isSelected = selected !== null && sameCard(selected, card);

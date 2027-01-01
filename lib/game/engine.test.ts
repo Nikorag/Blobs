@@ -215,6 +215,49 @@ describe("recap and scoring", () => {
   });
 });
 
+describe("blind last call", () => {
+  /** Play on until the calling starts in a round of this many cards. */
+  const upTo = (room: Room, cards: number) => {
+    while (!(room.phase === "Call" && room.cardsThisRound === cards)) step(room);
+    return room;
+  };
+  const blindTable = () => {
+    const room = lobby(3);
+    applyAction(room, "p0", { type: "blindLast", on: true }, ctx());
+    room.players.forEach((p) => (p.ready = true));
+    applyAction(room, "p0", { type: "start" }, ctx());
+    return room;
+  };
+
+  it("hides your own card until everyone has called, in the one-card round only", () => {
+    const room = upTo(blindTable(), 2);
+    expect(toView(room, "p0", 0).myHand).toHaveLength(2);
+    upTo(room, 1);
+    for (let i = 0; i < 3; i++) {
+      for (const p of room.players) {
+        expect(toView(room, p.id, 0).myHand).toEqual([]);
+        expect(toView(room, p.id, 0).players.every((x) => x.handCount === 1)).toBe(true);
+      }
+      step(room);
+    }
+    expect(room.phase).toBe("Play");
+    for (const p of room.players) expect(toView(room, p.id, 0).myHand).toEqual(p.hand);
+  });
+
+  it("is off unless chosen", () => {
+    const room = upTo(started(3), 1);
+    expect(toView(room, "p0", 0)).toMatchObject({ blindLast: false, myHand: room.players[0].hand });
+  });
+
+  it("is the host's choice, made in the lobby, and kept for a rematch", () => {
+    expect(() => applyAction(lobby(2), "p1", { type: "blindLast", on: true }, ctx())).toThrow(/host/);
+    const room = blindTable();
+    expect(() => applyAction(room, "p0", { type: "blindLast", on: false }, ctx())).toThrow(/lobby/);
+    applyAction(room, "p0", { type: "reset" }, ctx());
+    expect(toView(room, "p1", 0).blindLast).toBe(true);
+  });
+});
+
 describe("look", () => {
   it("lets a player change their blob in the lobby and ignores junk values", () => {
     const room = createRoom("ABCD", "a", "Ann", 0);

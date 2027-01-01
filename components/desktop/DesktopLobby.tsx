@@ -4,6 +4,7 @@ import { inviteUrl, siteOrigin } from "@/lib/client/app";
 import { MAX_PLAYERS, MIN_PLAYERS } from "@/lib/game/engine";
 import type { Action, Difficulty, PublicPlayer, RoomView } from "@/lib/game/types";
 import { Avatar } from "../Avatar";
+import { BLIND_HINT, BLIND_LABEL } from "../BlindSwitch";
 import { Icon } from "../Icon";
 import { Logo } from "../Logo";
 import { QRCode } from "../QRCode";
@@ -87,6 +88,11 @@ export function DesktopLobby({ view, hosting, act, onRemove }: Props) {
                 </button>
               ))}
             </div>
+            <button role="switch" aria-checked={view.blindLast} onClick={() => act({ type: "blindLast", on: !view.blindLast })} className="btn btn-ghost !flex !min-h-18 !justify-start !gap-5 !rounded-3xl !px-6 text-left">
+              <span className="text-3xl font-bold">{BLIND_LABEL}</span>
+              <span className="min-w-0 flex-1 truncate text-2xl font-medium text-white/75">{BLIND_HINT}</span>
+              <span className={`text-3xl font-bold ${view.blindLast ? "text-good" : "text-white/70"}`}>{view.blindLast ? "On" : "Off"}</span>
+            </button>
             <button data-pad-default disabled={waiting !== null} onClick={() => act({ type: "start" })} className="btn btn-primary !min-h-26 !rounded-[2rem] !text-4xl disabled:!opacity-100 disabled:!bg-none disabled:!bg-white/10 disabled:!text-3xl disabled:!text-white/85 disabled:!shadow-none">
               {waiting ?? <><Icon name="play" className="size-10" /> Start game</>}
             </button>

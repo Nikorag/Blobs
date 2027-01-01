@@ -9,6 +9,7 @@ import type { RoomHandle } from "@/lib/client/roomHandle";
 import { prefersReducedMotion, useSettings } from "@/lib/client/settings";
 import { useMusic } from "@/lib/client/useMusic";
 import { sameCard, SUIT_INFO, trickWinnerIndex } from "@/lib/game/cards";
+import { isBlindCall } from "@/lib/game/engine";
 import type { Card, PlayedCard, RoomView } from "@/lib/game/types";
 import { FAST_FACTOR } from "@/lib/solo/useSoloGame";
 import { Avatar, type Mood } from "./Avatar";
@@ -65,6 +66,7 @@ export function GameScreen({ room, view }: { room: RoomHandle; view: RoomView })
   const meIdx = view.players.findIndex((p) => p.id === view.you);
   const me = view.players[meIdx];
   const myTurn = view.turnId === view.you;
+  const blind = isBlindCall(view);
   const countdown = useTurnCountdown(view.turnDeadline, room.serverNow);
   const nameOf = (id: string | null) => view.players.find((p) => p.id === id)?.name ?? "Someone";
   const pace = room.solo && settings.fastPlay ? FAST_FACTOR : 1;
@@ -214,7 +216,7 @@ export function GameScreen({ room, view }: { room: RoomHandle; view: RoomView })
 
   useEffect(() => {
     if (view.phase !== "Call" || revealed === revealKey) return;
-    for (let i = 0; i < view.myHand.length; i++) playSound("cardPlay", { delay: 0.1 + i * 0.07, rate: 1.25 + i * 0.03, volume: 0.4 });
+    for (let i = 0; i < me.handCount; i++) playSound("cardPlay", { delay: 0.1 + i * 0.07, rate: 1.25 + i * 0.03, volume: 0.4 });
     playSound("reveal", { delay: 0.35 });
     if (!revealing) return;
     const key = revealKey;
@@ -247,7 +249,7 @@ export function GameScreen({ room, view }: { room: RoomHandle; view: RoomView })
   if (showingLast) status = winnerId === view.you ? "You win the trick!" : `${nameOf(winnerId)} wins the trick!`;
   else if (refused && ledSuit) status = `You have to follow ${SUIT_INFO[ledSuit].name.toLowerCase()}`;
   else if (view.phase === "Recap") status = "Round complete";
-  else if (view.phase === "Call") status = myTurn ? "How many tricks will you win?" : `${nameOf(view.turnId)} is calling…`;
+  else if (view.phase === "Call") status = myTurn ? (blind ? "Blind call! Will you win it?" : "How many tricks will you win?") : `${nameOf(view.turnId)} is calling…`;
   else if (myTurn) status = view.trick.length === 0 ? "Your lead: play any card" : "Your turn";
   else status = `Waiting for ${nameOf(view.turnId)}…`;
   const loud = showingLast || myTurn;
@@ -258,7 +260,7 @@ export function GameScreen({ room, view }: { room: RoomHandle; view: RoomView })
 
   let tip: Tip | null = null;
   if (room.solo && !revealing && !showingLast && myTurn) {
-    if (view.phase === "Call") tip = "call";
+    if (view.phase === "Call") tip = blind ? null : "call";
     else if (view.phase === "Play") tip = view.trick.length > 0 ? "follow" : me.tricks > 0 ? "exact" : "lead";
   }
 
@@ -412,7 +414,7 @@ export function GameScreen({ room, view }: { room: RoomHandle; view: RoomView })
           )}
           {!(view.phase === "Call" && myTurn) && tableCards.length === 0 && view.phase === "Call" && (
             <p className="relative text-center text-sm font-semibold text-white/85">
-              {called > 0 ? `${called} of ${view.cardsThisRound} tricks called so far` : "Calls are made in turn"}
+              {called > 0 ? `${called} of ${view.cardsThisRound} tricks called so far` : blind ? "Everyone calls before seeing their card" : "Calls are made in turn"}
             </p>
           )}
           {/* On the table only while it's empty, so a tip never hides the numbers or the cards. */}
@@ -459,6 +461,7 @@ export function GameScreen({ room, view }: { room: RoomHandle; view: RoomView })
           <div className="pb-[env(safe-area-inset-bottom)]">
             <Hand
               cards={view.myHand}
+              faceDown={blind ? me.handCount : 0}
               playable={view.playable}
               selected={selected}
               hinted={liveHint?.card ?? null}
@@ -545,12 +548,13 @@ function CallPicker({ view, busy, hinted, onCall }: { view: RoomView; busy: bool
           );
         })}
       </div>
+      {isBlindCall(view) && <p className="mt-3 text-center text-sm font-semibold text-accent">You&apos;ll see your card once everyone has called.</p>}
       <p className="mt-3 text-center text-sm font-semibold text-white/85">
         {view.forbiddenCall !== null
           ? `As dealer you can't call ${view.forbiddenCall} — the total can't equal ${view.cardsThisRound}.`
           : totalCalled > 0
             ? `${totalCalled} of ${view.cardsThisRound} tricks called so far`
-            : `${view.cardsThisRound} tricks up for grabs`}
+            : `${view.cardsThisRound} ${view.cardsThisRound === 1 ? "trick" : "tricks"} up for grabs`}
       </p>
     </div>
   );

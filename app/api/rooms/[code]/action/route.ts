@@ -4,7 +4,7 @@ import { errorResponse, ForbiddenError, notFound, playerIdFrom, readJson } from 
 import { claimSeat, nudgeTurn, playBotTurn, syncBotMemory } from "@/lib/server/bots";
 import { mutateRoom, normaliseCode } from "@/lib/server/store";
 
-const ACTION_TYPES = ["rename", "ready", "look", "emote", "kick", "addBot", "botTurn", "nudge", "back", "start", "call", "play", "advance", "reset", "leave"];
+const ACTION_TYPES = ["rename", "ready", "look", "emote", "kick", "addBot", "blindLast", "botTurn", "nudge", "back", "start", "call", "play", "advance", "reset", "leave"];
 
 export async function POST(request: Request, ctx: RouteContext<"/api/rooms/[code]/action">) {
   try {

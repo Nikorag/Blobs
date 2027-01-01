@@ -13,6 +13,8 @@ export interface SoloConfig {
   bots: { name: string; level: Difficulty; look?: Look }[];
   /** The player's own blob. */
   look?: Look;
+  /** Call the one-card round blind. */
+  blindLast?: boolean;
 }
 
 export interface SoloSave {

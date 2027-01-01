@@ -10,11 +10,12 @@ export function seeded(seed: number) {
 }
 
 /** Play a whole game between bots. Seat i uses levels[i]. Throws if any bot makes an illegal move. */
-export function playBotGame(levels: Difficulty[], rng: () => number, hardBudgetMs = 15) {
+export function playBotGame(levels: Difficulty[], rng: () => number, hardBudgetMs = 15, blindLast = false) {
   const room: Room = createRoom("SIM1", "p0", "P0", 0);
   for (let i = 1; i < levels.length; i++) joinRoom(room, `p${i}`, `P${i}`);
   room.players.forEach((p) => (p.ready = true));
   const ctx = { now: 0, rng };
+  room.blindLast = blindLast;
   applyAction(room, "p0", { type: "start" }, ctx);
   const memory = newMemory(room.roundNumber);
   const level = (id: string) => levels[Number(id.slice(1))];
