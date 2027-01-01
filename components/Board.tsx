@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useLayoutEffect, useSyncExternalStore } from "react";
 import { APP, BOARD_HOME, inviteUrl } from "@/lib/client/app";
 import { SUIT_INFO } from "@/lib/game/cards";
+import { isBlindCall } from "@/lib/game/engine";
 import { useBoardPlayback } from "@/lib/client/useBoardPlayback";
 import { useBoardSounds } from "@/lib/client/useBoardSounds";
 import { useRoom } from "@/lib/client/useRoom";
@@ -134,7 +135,7 @@ export function BoardGame({ view }: { view: RoomView }) {
   const trump = view.trump;
 
   let status: string;
-  if (view.phase === "Call") status = `${nameOf(view.turnId)} is calling…`;
+  if (view.phase === "Call") status = `${nameOf(view.turnId)} is calling${isBlindCall(view) ? " blind" : ""}…`;
   else if (showingLast) status = `${nameOf(winnerId)} won the trick`;
   else status = view.trick.length === 0 ? `${nameOf(view.turnId)} leads` : `Waiting for ${nameOf(view.turnId)}…`;
 
@@ -186,7 +187,7 @@ export function BoardGame({ view }: { view: RoomView }) {
           </p>
             <div className="flex w-full flex-wrap items-center justify-center gap-x-7 gap-y-6 pt-20">
               {tableCards.length === 0 && (
-                <p className="text-4xl text-white/85">{view.phase === "Call" ? "Calls are made in turn" : "The table is empty"}</p>
+                <p className="text-4xl text-white/85">{isBlindCall(view) ? "Nobody has seen their card yet" : view.phase === "Call" ? "Calls are made in turn" : "The table is empty"}</p>
               )}
               {tableCards.map((pc) => {
                 const winner = winnerId === pc.playerId;

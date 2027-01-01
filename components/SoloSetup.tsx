@@ -8,6 +8,7 @@ import type { Difficulty } from "@/lib/game/types";
 import { createSoloGame } from "@/lib/solo/create";
 import { useSoloSave, writeSolo } from "@/lib/solo/save";
 import { Avatar } from "./Avatar";
+import { BlindSwitch } from "./BlindSwitch";
 import { Icon } from "./Icon";
 import { Sheet } from "./Sheet";
 
@@ -19,6 +20,7 @@ const LEVELS: { id: Difficulty; label: string }[] = [
 const MIN = 1;
 const MAX = 6;
 const KEY = "blobs:solo-setup";
+const BLIND_KEY = "blobs:solo-blind";
 
 interface Rival {
   name: string;
@@ -47,11 +49,20 @@ function lastLevels(): Difficulty[] {
   return ["easy", "easy", "normal"];
 }
 
+function lastBlind(): boolean {
+  try {
+    return localStorage.getItem(BLIND_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 /** Choose how many computer opponents to face and how sharp each one is, then deal. */
 export function SoloSetup({ open, onClose, playerName, look }: { open: boolean; onClose: () => void; playerName: string; look: Look }) {
   const router = useRouter();
   const save = useSoloSave();
   const [levels, setLevels] = useState<Difficulty[]>(lastLevels);
+  const [blindLast, setBlindLast] = useState(lastBlind);
   // Rivals are picked when the sheet mounts so they stay put while you adjust the line-up.
   const [rivals] = useState(() => makeRivals(playerName, look.color));
   const replacing = save !== null && save.room.phase !== "End";
@@ -59,10 +70,11 @@ export function SoloSetup({ open, onClose, playerName, look }: { open: boolean; 
   function deal() {
     try {
       localStorage.setItem(KEY, JSON.stringify(levels));
+      localStorage.setItem(BLIND_KEY, blindLast ? "1" : "0");
     } catch {
       // not remembered
     }
-    writeSolo(createSoloGame({ name: playerName, look, bots: levels.map((level, i) => ({ ...rivals[i], level })) }));
+    writeSolo(createSoloGame({ name: playerName, look, blindLast, bots: levels.map((level, i) => ({ ...rivals[i], level })) }));
     router.push("/solo");
   }
 
@@ -105,6 +117,7 @@ export function SoloSetup({ open, onClose, playerName, look }: { open: boolean; 
           ))}
         </ul>
         <p className="text-sm text-muted">Easy plays on instinct, Normal counts cards, and Hard thinks through the whole round.</p>
+        <BlindSwitch on={blindLast} onChange={setBlindLast} />
         <div className="sticky -bottom-2 -mx-1 bg-[linear-gradient(0deg,#171c4e_85%,transparent)] px-1 pb-3 pt-4">
           <button className="btn btn-primary w-full" onClick={deal} disabled={!playerName.trim()}>
             Deal me in

@@ -50,6 +50,8 @@ export interface Room {
   hostId: string;
   /** The Board created this table and runs it: `hostId` is the board's id, and it has no seat. */
   boardHost?: true;
+  /** House rule: in the one-card round, everyone calls before seeing their card. Missing means off. */
+  blindLast?: boolean;
   phase: Phase;
   /** Seating order. Fixed for the whole game. */
   players: Player[];
@@ -107,8 +109,11 @@ export interface RoomView {
   serverNow: number;
   you: string;
   hostId: string;
+  /** The one-card round is called blind at this table. See isBlindCall for whether that is happening now. */
+  blindLast: boolean;
   phase: Phase;
   players: PublicPlayer[];
+  /** Empty while calling blind, even though you hold a card. */
   myHand: Card[];
   playable: Card[];
   trump: Card | null;
@@ -136,6 +141,8 @@ export type Action =
   | { type: "look"; look: Look }
   | { type: "emote"; emote: EmoteId }
   | { type: "addBot"; level: Difficulty }
+  /** Host only, in the lobby: turn the blind last call on or off. */
+  | { type: "blindLast"; on: boolean }
   /** Host only: have the computer player whose turn it is take it. Handled by the server, not the engine. */
   | { type: "botTurn" }
   /** Any human: play for whoever has run out the turn clock. Handled by the server, not the engine. */

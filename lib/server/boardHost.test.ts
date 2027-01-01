@@ -92,6 +92,12 @@ describe("a table run by The Board", () => {
     expect(text).not.toContain(BOARD);
   });
 
+  it("lets the board choose the blind last call, and shows the phones", async () => {
+    const code = await table();
+    expect((await ok(doAct(code, BOARD, { type: "blindLast", on: true }))).blindLast).toBe(true);
+    expect((await viewOf(code, ANN)).blindLast).toBe(true);
+  });
+
   it("needs a phone at the table, because phones run the computer players", async () => {
     const code = await newRoom(BOARD, { board: true });
     for (let i = 0; i < 2; i++) await ok(doAct(code, BOARD, { type: "addBot", level: "normal" }));
@@ -122,7 +128,7 @@ describe("a table run by The Board", () => {
 });
 
 describe("who may run it", () => {
-  const RUN: Action[] = [{ type: "addBot", level: "easy" }, { type: "kick", targetId: publicIdFor(BEN) }, { type: "start" }, { type: "reset" }];
+  const RUN: Action[] = [{ type: "addBot", level: "easy" }, { type: "blindLast", on: true }, { type: "kick", targetId: publicIdFor(BEN) }, { type: "start" }, { type: "reset" }];
 
   it("refuses strangers, missing credentials, the board's public id and seated guests", async () => {
     const code = await table();

@@ -11,6 +11,7 @@ import type { RoomView } from "@/lib/game/types";
 import type { RoomHandle } from "@/lib/client/roomHandle";
 import { useMusic } from "@/lib/client/useMusic";
 import { Avatar } from "./Avatar";
+import { BlindSwitch } from "./BlindSwitch";
 import { BlobSheet } from "./BlobSheet";
 import { useCosmetics } from "./CosmeticsProvider";
 import { Icon } from "./Icon";
@@ -182,6 +183,9 @@ export function Lobby({ room, view }: { room: Room; view: RoomView }) {
             ))}
           </div>
         )}
+        <div className="mt-4">
+          <BlindSwitch on={view.blindLast} disabled={room.busy} onChange={isHost ? (on) => void room.act({ type: "blindLast", on }) : undefined} />
+        </div>
       </section>
 
       <footer className="space-y-3 pt-4">

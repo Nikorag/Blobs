@@ -58,10 +58,13 @@ export function createBoardRoom(code: string, boardId: string, now: number): Roo
 }
 
 /** All that a board running a table may do. It has no hand, so it can never call or play. */
-export const BOARD_ACTIONS: readonly string[] = ["addBot", "kick", "start", "reset", "leave"];
+export const BOARD_ACTIONS: readonly string[] = ["addBot", "kick", "blindLast", "start", "reset", "leave"];
 
 /** Is this the board that created the table, and still runs it? */
 export const isBoardHost = (room: Room, id: string): boolean => room.boardHost === true && room.hostId === id;
+
+/** Is everyone calling without having seen their card? Only in the one-card round, and only at tables that chose it. */
+export const isBlindCall = (v: Pick<RoomView, "phase" | "cardsThisRound"> & { blindLast?: boolean }): boolean => !!v.blindLast && v.phase === "Call" && v.cardsThisRound === 1;
 
 export function cleanName(name: string): string {
   const trimmed = (name ?? "").replace(/\s+/g, " ").trim().slice(0, 16);
@@ -224,6 +227,13 @@ export function applyAction(room: Room, playerId: string, action: Action, ctx: C
       return;
     }
 
+    case "blindLast": {
+      if (!isHost) fail("Only the host can change the rules");
+      if (room.phase !== "Lobby") fail("You can only change the rules in the lobby");
+      room.blindLast = action.on === true;
+      return;
+    }
+
     case "botTurn":
     case "nudge":
     case "back":
@@ -334,7 +344,8 @@ export function applyAction(room: Room, playerId: string, action: Action, ctx: C
 /** Build the redacted view a single player is allowed to see. */
 export function toView(room: Room, playerId: string, now: number): RoomView {
   const me = room.players.find((p) => p.id === playerId);
-  const myHand = me?.hand ?? [];
+  // Held back here rather than on the screen, so nobody (computer players included) can peek at a blind call.
+  const myHand = isBlindCall(room) ? [] : (me?.hand ?? []);
   const turnPlayer = room.phase === "Call" || room.phase === "Play" ? room.players[room.turnIdx] : undefined;
   // Only a human with another human at the table can be skipped: a solo game waits for you.
   const humans = room.players.filter((p) => !p.bot).length;
@@ -346,6 +357,7 @@ export function toView(room: Room, playerId: string, now: number): RoomView {
     serverNow: now,
     you: playerId,
     hostId: room.hostId,
+    blindLast: !!room.blindLast,
     phase: room.phase,
     players: room.players.map((p) => ({
       id: p.id,

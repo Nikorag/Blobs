@@ -9,6 +9,7 @@ Everyone says up front how many tricks they'll win. Then you play it out: follow
 - 2–8 players. Create a game, share the 4-letter code (or the invite link) and everyone joins from their own phone.
 - Round one deals 7 cards each (fewer with 8 players, so the deck never runs out), then 6, 5 … down to 1. A card is turned up for trumps.
 - The player after the dealer calls first; the dealer calls last and **can't make the total equal the number of tricks**.
+- Optional, per game: **Blind last call**. In the one-card round everyone calls before seeing their card. The host switches it on in the lobby (or on the setup sheet for a CPU game); it is off by default.
 - You must follow suit if you can. The trick winner leads the next one.
 - Your device remembers who you are, so refreshing or reopening the link drops you back at the table.
 

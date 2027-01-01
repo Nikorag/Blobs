@@ -217,12 +217,13 @@ export function play(name: Sfx, { delay = 0, rate = 1, volume = 1 }: PlayOptions
 export type Track = "menu" | "table";
 
 /**
- * Loop length in seconds: a whole number of bars. Each file carries a fifth of a second of the loop
+ * Loop length in seconds: a whole number of bars. Each file carries at least a tenth of a second of the loop
  * either side of it, so however much padding a browser's decoder adds the join stays seamless.
  */
-const LOOPS: Record<Track, { length: number; level: number }> = {
-  menu: { length: 27.69701, level: 0.32 },
-  table: { length: 32.72855, level: 0.26 },
+const LOOPS: Record<Track, { file: string; length: number; level: number }> = {
+  // Saved copies are served first (public/sw.js), so a recut track needs a new file name to match its length.
+  menu: { file: "music-menu", length: 27.69701, level: 0.32 },
+  table: { file: "music-table-16", length: 43.63807, level: 0.26 },
 };
 const LOOP_PAD = 0.1;
 const FADE = 0.6;
@@ -250,12 +251,12 @@ function syncMusic(): void {
     playing = null;
   }
   if (!want || playing || c.state !== "running") return;
-  const buffer = buffers.get(`music-${want}`);
+  const { file, length, level } = LOOPS[want];
+  const buffer = buffers.get(file);
   if (!buffer) {
-    void load(`music-${want}`).then((b) => b && syncMusic());
+    void load(file).then((b) => b && syncMusic());
     return;
   }
-  const { length, level } = LOOPS[want];
   const source = c.createBufferSource();
   const gain = c.createGain();
   source.buffer = buffer;

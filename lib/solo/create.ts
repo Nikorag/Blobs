@@ -19,6 +19,7 @@ export function createSoloGame(config: SoloConfig, rng: () => number = Math.rand
     player.ready = true;
     if (bot.look) player.look = cleanLook(bot.look, player.look);
   });
+  room.blindLast = !!config.blindLast;
   room.players = shuffle(room.players, rng);
   applyAction(room, HUMAN_ID, { type: "start" }, { now: Date.now(), rng });
   const memory = newMemory(room.roundNumber);
